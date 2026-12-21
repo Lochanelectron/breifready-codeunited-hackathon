@@ -1,0 +1,92 @@
+# Integration contract for the frontend teammate
+
+Base URL: http://localhost:8000; Swagger: /docs; JSON schema: /openapi.json.
+Keep frontend work in its own branch. No paid APIs are necessary.
+
+## Core workflow
+
+POST /api/v1/briefs/analyze with:
+```json
+{
+  "request": "Build a modern mobile-friendly website ASAP",
+  "attachment_context": "",
+  "preferences": {
+    "context": "web development",
+    "tone": "professional",
+    "word_limit": 250,
+    "friendly": false
+  }
+}
+```
+Response fields:
+- original_request: exact initial text
+- brief: editable plain text; confirmed items followed by To be confirmed section
+- requirements: array of description/status/source/quote/question/priority/kind
+- checklist: confirmed deliverables only
+- questions: ordered clarification questions (question/priority/field_type)
+- word_count, exceeds_word_limit: soft target; do not hide unresolved requirements
+- mascot_message: null in professional mode, fixed message otherwise
+
+Keep original request visible. Show confirmed/unclear/missing with text labels
+and source quotation. Render questions below the brief with editable fields.
+Copy brief or questions using the Clipboard API. Manual edits stay in the UI
+and may be saved to history. Do not execute HTML from the AI response.
+
+POST /api/v1/briefs/refine: same body plus answers array of
+{"question":"When is it due?","answer":"January 10"} and consent_to_update:true.
+Only send nonblank answers; retain prior approved answers in the current session.
+Call only after the user clicks Update Brief. Unanswered decisions remain open.
+POST /api/v1/rewrite: {"text":"...","action":"grammar","word_limit":250}
+or action humanize. Preview output before replacing any text.
+POST /api/v1/attachments/extract: multipart form field file. Return context,
+truncated, requires_confirmation. Display extracted context for user review;
+send as attachment_context on analyze. TXT/PDF/DOCX/PNG/JPG/WEBP, max 5 MB.
+Vision returns 503 until the vision model is configured.
+GET /health: app health (not an inference health check).
+Handle 400/413/415/422/502/503 with a neutral readable error; no mascot teasing on errors.
+Voice and audio endpoints are not implemented yet.
+
+## Auth and history
+
+Use Supabase JS in the frontend with a project URL and publishable key only.
+Never use a service-role key in the browser. Create a dedicated BriefReady
+Supabase project, run backend/supabase/schema.sql in its SQL editor, configure
+the allowed auth redirect URLs and email delivery, and test with two separate
+users before enabling history.
+
+- Email sign-in: Supabase auth.signInWithOtp({email, options:{emailRedirectTo:
+  window.location.origin}}) using a magic link, or configure an email OTP
+  template and verifyOtp. Register the exact redirect URL in Supabase.
+- Continue as guest: no Supabase user/session or database write needed.
+  Anyone can use the stateless analysis endpoints; history requires email login.
+- Sign in is optional and only unlocks saved briefs. Do not automatically upload
+  guest content when someone logs in.
+- Save to history: signed-in user explicitly clicks Save or opts in to saving
+  history. Use supabase.from('briefs').insert({original_request, brief, review})
+  (user_id defaults to auth.uid()). Do not save attachment bytes.
+- List: supabase.from('briefs').select('*').order('created_at',{ascending:false})
+  with pagination. Delete: .delete().eq('id', id). RLS limits all actions to owner.
+- Remember my decisions: interpreted as optional persistence of UI settings
+  (mode, tone, word limit, context, guest preference), not reuse of old project
+  requirements. Store those non-sensitive settings in localStorage only after
+  explicit opt-in; clearing the toggle clears that storage. Keep prompts/answers
+  out of localStorage. Clarifications only apply to the active brief.
+  Do not override login/session security with this preference.
+- Sign-out clears user-specific in-memory history and current session content.
+  Guests can still copy results. No cross-user history.
+
+## UI direction
+
+Professional default: neutral background, blue accent, restrained borders,
+clear typography, desktop dual pane with stacked mobile layout; familiar
+Windows/Google productivity patterns without copying brand assets. Small
+Friendly mode toggle in the toolbar. Mascot is the supplied hand-drawn pencil
+with coffee and paper; teammate should place the original image in frontend
+assets (not yet committed here). Show an unobtrusive speech bubble only when
+friendly mode is enabled. Do not change brief content when changing mode.
+
+Mascot messages must be authored, never model-generated from the user's input.
+Safe examples: "A few loose ends. My pencil is ready!", "That's looking
+brief-ready. Coffee break?", "A fresh coat of clarity. Lovely!".
+No remarks about intelligence, grammar skill, identity, sensitive topics or
+personal failures; no guilt, streak pressure or interruption. Keep it dismissible.

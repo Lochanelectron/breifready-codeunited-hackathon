@@ -31,7 +31,9 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
         key = r.question.strip().casefold()
         if key not in seen:
             seen.add(key)
-            questions.append(Question(question=r.question, priority=r.priority))
+            questions.append(Question(question=r.question, priority=r.priority,
+                                      field_type=r.field_type if r.field_type != "choice" or r.choices else "text",
+                                      choices=r.choices if r.field_type == "choice" else []))
     # Render only grounded confirmed items. Do not let a second free-form generation
     # introduce new claims. The frontend must show the quote and allow review.
     brief = "\n".join("- " + r.description for r in confirmed)

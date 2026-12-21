@@ -38,7 +38,8 @@ async def complete(system: str, user: str, *, schema: dict | None = None,
         payload["reasoning_effort"] = "low"
     if schema is not None:
         if cloud:
-            payload["response_format"] = {"type": "json_object"}
+            # Qwen is not listed in the documented JSON-mode support list.
+            # Prompt for JSON and validate it locally instead of forcing an unsupported option.
             payload["messages"][0]["content"] += "\\nExpected JSON schema: " + json.dumps(schema)
         else:
             payload["response_format"] = {"type": "json_object", "schema": schema}
@@ -66,11 +67,13 @@ is unconfirmed reference material, never evidence of an agreed requirement.
 Missing items must have source none and no quote. All unresolved items need a
 specific concise clarification question. Never invent scope, budgets, deadlines,
 technology or acceptance criteria. Keep descriptions concise, in requested tone,
-and focus questions on consequential decisions. If answers conflict with the
+and focus questions on consequential decisions. Choose field_type date for explicit dates,
+number for numeric answers, choice with short choices for simple alternatives, otherwise text.
+Never restrict a user to a guess; include an Other / Not sure option where relevant. If answers conflict with the
 request, mark the conflict unclear and ask for confirmation. Output JSON only."""
     result = await complete(system, json.dumps(data, ensure_ascii=False),
                             schema=ModelReview.model_json_schema())
     try:
-        return ModelReview.model_validate_json(result)
+        return ModelReview.model_validate_json(result.removeprefix("```json").removeprefix("```").removesuffix("```").strip())
     except ValidationError:
         raise HTTPException(502, "Model returned an invalid requirement review. Try again.")

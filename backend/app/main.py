@@ -13,7 +13,14 @@ from .schemas import AnalyzeRequest, BriefResponse, RewriteRequest, RewriteRespo
 from .engine import generate
 from .model import complete
 
-app = FastAPI(title="BriefReady API", version="0.1.0")
+from .speech import router as speech_router
+
+app = FastAPI(title="BriefReady API", version="0.2.0")
+app.include_router(speech_router)
+
+@app.get("/")
+async def root():
+    return {"name": "BriefReady API", "docs": "/docs", "health": "/health"}
 app.add_middleware(CORSMiddleware,
     allow_origins=[s.strip() for s in os.getenv("FRONTEND_ORIGINS",
         "http://localhost:5173,http://127.0.0.1:5173").split(",") if s.strip()],
@@ -47,7 +54,7 @@ async def rewrite(data: RewriteRequest):
     count = len(result.split())
     return RewriteResponse(text=result, word_count=count, exceeds_word_limit=count > data.word_limit)
 
-MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES = 3 * 1024 * 1024
 MAX_CHARS = 8000
 Image.MAX_IMAGE_PIXELS = 12_000_000
 
@@ -58,7 +65,7 @@ async def extract(file: UploadFile = File(...)):
     finally:
         await file.close()
     if not raw or len(raw) > MAX_BYTES:
-        raise HTTPException(413, "File must be between 1 byte and 5 MB")
+        raise HTTPException(413, "File must be between 1 byte and 3 MB")
     name = (file.filename or "").lower()
     try:
         if name.endswith(".txt"):

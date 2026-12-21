@@ -23,7 +23,7 @@ Response fields:
 - brief: editable plain text; confirmed items followed by To be confirmed section
 - requirements: array of description/status/source/quote/question/priority/kind
 - checklist: confirmed deliverables only
-- questions: ordered clarification questions (question/priority/field_type)
+- questions: ordered clarification questions (question/priority/field_type/choices)
 - word_count, exceeds_word_limit: soft target; do not hide unresolved requirements
 - mascot_message: null in professional mode, fixed message otherwise
 
@@ -40,11 +40,11 @@ POST /api/v1/rewrite: {"text":"...","action":"grammar","word_limit":250}
 or action humanize. Preview output before replacing any text.
 POST /api/v1/attachments/extract: multipart form field file. Return context,
 truncated, requires_confirmation. Display extracted context for user review;
-send as attachment_context on analyze. TXT/PDF/DOCX/PNG/JPG/WEBP, max 5 MB.
+send as attachment_context on analyze. TXT/PDF/DOCX/PNG/JPG/WEBP, max 3 MB.
 Vision returns 503 until the vision model is configured.
 GET /health: app health (not an inference health check).
 Handle 400/413/415/422/502/503 with a neutral readable error; no mascot teasing on errors.
-Voice and audio endpoints are not implemented yet.
+Voice transcription endpoint is implemented; requires hosted AI configuration.
 
 ## Auth and history
 
@@ -90,3 +90,32 @@ Safe examples: "A few loose ends. My pencil is ready!", "That's looking
 brief-ready. Coffee break?", "A fresh coat of clarity. Lovely!".
 No remarks about intelligence, grammar skill, identity, sensitive topics or
 personal failures; no guilt, streak pressure or interruption. Keep it dismissible.
+
+## Speech, export, undo and adaptive fields
+
+Use POST /api/v1/speech/transcribe with multipart file (audio/webm, ogg, wav,
+mp3, mp4 or flac; 3 MB maximum) and consent=true. Record only after explicit
+microphone permission, stop after 60 seconds, then show the transcript for edit
+before putting it into the original request. No automatic submission. If the
+endpoint is unavailable, offer typing instead. Disclose cloud processing.
+
+Read aloud: use the device's browser speechSynthesis API if supported, with a
+Play and Stop control, preferring localService voices. No paid API or model
+download. Availability and voice licences depend on browser/OS; do not claim
+that browser voices are all open source. If unavailable, leave accessible text.
+
+Use a native date/number control or text field as indicated by field_type.
+For choice, display choices plus an editable Other option and Not sure/Skip.
+Treat skipped questions as unresolved, not confirmed. Keep the original visible.
+When regeneration would alter or omit previously confirmed requirements,
+show the earlier and proposed text for review before replacing the brief.
+This is ordinary user approval, not the removed separate Intent Lock feature.
+
+Copy/export: download a UTF-8 text or Markdown Blob from the editable output.
+Undo: keep a short in-memory edit stack, not persistent user data. Light/dark
+theme: follow OS preference initially, allow manual override. Friendly toggle
+must not change generation output or tone by itself.
+
+For Vercel preview, files and audio are limited to 3 MiB so multipart requests
+stay below platform payload limits. The frontend should check size before upload.
+No production CORS wildcard. Set FRONTEND_ORIGINS to the actual frontend URL.

@@ -43,6 +43,8 @@ class Requirement(StrictModel):
     question: str = Field(default="", max_length=500)
     priority: Literal["high", "medium", "low"] = "medium"
     kind: Literal["deliverable", "constraint", "responsibility", "other"] = "other"
+    field_type: Literal["text", "date", "number", "choice"] = "text"
+    choices: list[str] = Field(default_factory=list, max_length=8)
 
 class ModelReview(StrictModel):
     requirements: list[Requirement] = Field(min_length=1, max_length=30)
@@ -50,7 +52,8 @@ class ModelReview(StrictModel):
 class Question(StrictModel):
     question: str
     priority: Literal["high", "medium", "low"]
-    field_type: Literal["text", "date", "number"] = "text"
+    field_type: Literal["text", "date", "number", "choice"] = "text"
+    choices: list[str] = Field(default_factory=list, max_length=8)
 
 class BriefResponse(StrictModel):
     original_request: str

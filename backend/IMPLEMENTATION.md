@@ -1,0 +1,28 @@
+# Round 1 feature checklist (implementation, not results)
+
+Reference: submitted 11-page BriefReady plan, pp. 3–6, 8–9. Later scope decision:
+no separate Intent Lock or extra branded modules; preserve source facts and
+review revised drafts. Keep future-scope items on p. 10 as future work.
+
+| Requirement | Backend status | UI / remaining verification |
+|---|---|---|
+| Natural request / source evidence | implemented | original text and labels |
+| Confirmed / unclear / missing | implemented | show source and open questions |
+| Priority and dynamic questions | implemented | render typed fields |
+| Consent-based refinement | implemented | approve before replacing draft |
+| Editable brief, checklist, copy | API output | UI edit/copy/export |
+| Grammar/humanize, tone, length | implemented soft limit | preview changes |
+| Documents, images | parsers/vision adapter | live vision test |
+| Voice typing | Whisper endpoint | mic + consent + live speech test |
+| Read aloud | browser integration specified | local voice support / fallback |
+| Undo, light/dark, text export | integration specified | UI implementation |
+| Professional / friendly | optional fixed mascot response | toggle and mascot asset |
+| Email / guest / saved briefs | stateless API, SQL schema | dedicated free Supabase, auth + RLS tests |
+| Remember decisions | local prefs contract | opt-in UI, clear preferences |
+| Hosting | Vercel config + Docker | verify live preview; final UI deployment |
+| Evaluation | automated unit tests | ~40 annotated cases, 5–10 users; no invented results |
+
+The proposed 90% precision, zero unsupported facts and 30% preparation-time
+improvement are targets. Test on real consented or synthetic inputs.
+Model output, cloud limits and user testing are not verified by unit tests.
+Do not publish participant contact details in the public repository.

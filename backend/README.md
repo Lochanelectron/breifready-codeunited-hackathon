@@ -65,3 +65,12 @@ acknowledgment, not a billing API check. Free quota exhaustion must stop request
 Qwen 3.8 27B is a candidate; live compatibility/quality remains to be tested.
 Never commit tokens. Inform users their input is sent to hosted inference.
 Cloudflare pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+## Vercel preview
+FastAPI entry point: app/main.py. Root directory: backend. Python 3.12.
+The preview may be deployed without a model token for health/docs/validation
+testing; inference endpoints fail closed. Upload limit is 3 MiB. Whisper-large-
+v3-turbo voice endpoint uses the same guarded Workers AI account. Read-aloud
+uses available local browser voices (see FRONTEND.md) rather than paid TTS.
+Vercel Hobby is for non-commercial personal use; keep the hackathon demo
+within this scope and its free limits. Do not enable billing upgrades.

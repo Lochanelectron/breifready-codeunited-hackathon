@@ -119,3 +119,15 @@ must not change generation output or tone by itself.
 For Vercel preview, files and audio are limited to 3 MiB so multipart requests
 stay below platform payload limits. The frontend should check size before upload.
 No production CORS wildcard. Set FRONTEND_ORIGINS to the actual frontend URL.
+
+## Live Supabase project
+Project URL: https://uzyagtiblwigcgkjcsdp.supabase.co
+The private briefs table has been provisioned and RLS policies verified in the
+live Mumbai project. Supabase security advisor returned no lints. Use the modern
+publishable key from the project's Connect / API Keys dashboard, not a secret or
+service-role key. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in the
+frontend deployment environment. Add the exact deployed frontend URL to the
+Supabase Auth URL Configuration after the teammate publishes the frontend.
+Email delivery and two-user end-to-end RLS tests remain pending. Default SMTP
+is restricted to authorized addresses; do not claim public login is tested.
+Guest mode stays available without any authentication.

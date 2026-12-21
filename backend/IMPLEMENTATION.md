@@ -17,7 +17,7 @@ review revised drafts. Keep future-scope items on p. 10 as future work.
 | Read aloud | browser integration specified | local voice support / fallback |
 | Undo, light/dark, text export | integration specified | UI implementation |
 | Professional / friendly | optional fixed mascot response | toggle and mascot asset |
-| Email / guest / saved briefs | stateless API, SQL schema | dedicated free Supabase, auth + RLS tests |
+| Email / guest / saved briefs | stateless API, SQL schema | live Supabase schema deployed; auth + end-to-end RLS tests pending |
 | Remember decisions | local prefs contract | opt-in UI, clear preferences |
 | Hosting | Vercel config + Docker | verify live preview; final UI deployment |
 | Evaluation | automated unit tests | ~40 annotated cases, 5–10 users; no invented results |

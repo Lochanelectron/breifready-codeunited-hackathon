@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Clarifications from './Clarifications'
+import BriefToolbar, { type Tone } from './BriefToolbar'
 
 const panel = 'flex flex-col rounded-lg border border-slate-200 bg-white p-4'
 const button = 'rounded-md px-4 py-2 text-sm font-medium disabled:opacity-40'
@@ -10,6 +11,8 @@ export default function App() {
 
     const [answers, setAnswers] = useState<Record<string, string>>({})
   const [edited, setEdited] = useState(false)
+  const [tone, setTone] = useState<Tone>('professional')
+  const [wordLimit, setWordLimit] = useState(250)
 
   const generate = () => {
     if (edited && !window.confirm('This will replace your edits. Continue?')) return
@@ -50,6 +53,13 @@ export default function App() {
 
         <section className={panel}>
           <label htmlFor="brief" className="mb-2 font-medium">Generated brief</label>
+                    <BriefToolbar
+            brief={brief}
+            tone={tone}
+            wordLimit={wordLimit}
+            onTone={setTone}
+            onWordLimit={setWordLimit}
+          />
           <textarea
             id="brief"
             value={brief}
@@ -57,6 +67,7 @@ export default function App() {
             placeholder="Your brief will appear here."
             className="min-h-64 flex-1 resize-none rounded-md border border-slate-300 p-3 focus:outline-2 focus:outline-blue-600"
           />
+          
                     {brief && (
             <Clarifications
               answers={answers}

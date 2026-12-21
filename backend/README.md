@@ -56,3 +56,12 @@ Grammar/humanize returns a draft for review, not guaranteed meaning preservation
 Exact source matching does not establish semantic correctness; users review all
 generated requirements. The model is not yet benchmarked. No extra features
 from the earlier optional recommendations (including Intent Lock).
+
+## Cloud-first deployment
+Use AI_PROVIDER=cloudflare with CF_ACCOUNT_ID and a restricted Workers AI token.
+Set CF_FREE_PLAN_CONFIRMED=true only after verifying Workers Free in the dashboard.
+No paid fallback or automatic upgrade. The confirmation flag is an operator
+acknowledgment, not a billing API check. Free quota exhaustion must stop requests.
+Qwen 3.8 27B is a candidate; live compatibility/quality remains to be tested.
+Never commit tokens. Inform users their input is sent to hosted inference.
+Cloudflare pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/

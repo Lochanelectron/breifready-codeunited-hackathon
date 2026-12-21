@@ -21,7 +21,7 @@ app.add_middleware(CORSMiddleware,
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "vision_configured": bool(os.getenv("VISION_URL"))}
+    return {"status": "ok", "vision_configured": bool(os.getenv("VISION_URL")) or (os.getenv("AI_PROVIDER") == "cloudflare" and bool(os.getenv("CF_AI_TOKEN")) and os.getenv("CF_FREE_PLAN_CONFIRMED") == "true")}
 
 @app.post("/api/v1/briefs/analyze", response_model=BriefResponse)
 async def analyze(data: AnalyzeRequest):

@@ -1,0 +1,62 @@
+from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question
+from .model import analyze_model
+
+# Fixed, context-only lines: never feed personal input into mascot copy.
+MASCOT = {
+    "gaps": "A few loose ends. My pencil is ready!",
+    "complete": "That's looking brief-ready. Coffee break?",
+    "updated": "A fresh coat of clarity. Lovely!",
+}
+
+def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
+    requirements = []
+    for item in review.requirements:
+        # Exact quote checking is necessary, not sufficient for semantic correctness.
+        sources = ([data.request] if item.source == "request" else
+                   [a.answer for a in data.answers] if item.source == "answer" else [])
+        valid = bool(item.quote.strip()) and any(item.quote in s for s in sources)
+        if item.status == "missing" or not valid:
+            item = item.model_copy(update={
+                "status": "missing", "source": "none", "quote": "",
+                "question": item.question or "Can you clarify: " + item.description + "?"
+            })
+        elif item.status == "unclear" and not item.question:
+            item = item.model_copy(update={"question": "What exactly is meant by: " + item.quote + "?"})
+        requirements.append(item)
+    confirmed = [r for r in requirements if r.status == "confirmed"]
+    unresolved = [r for r in requirements if r.status != "confirmed"]
+    questions = []
+    seen = set()
+    for r in sorted(unresolved, key=lambda r: ["high", "medium", "low"].index(r.priority)):
+        key = r.question.strip().casefold()
+        if key not in seen:
+            seen.add(key)
+            questions.append(Question(question=r.question, priority=r.priority,
+                                      field_type=r.field_type if r.field_type != "choice" or r.choices else "text",
+                                      choices=r.choices if r.field_type == "choice" else []))
+    # Render only grounded confirmed items. Do not let a second free-form generation
+    # introduce new claims. The frontend must show the quote and allow review.
+    brief = "\n".join("- " + r.description for r in confirmed)
+    if not brief:
+        brief = "No confirmed requirements yet. Review the clarification questions."
+    if unresolved:
+        brief += "\n\nTo be confirmed:\n" + "\n".join("- " + r.description for r in unresolved)
+    count = len(brief.split())
+    message = None
+    if data.preferences.friendly:
+        message = MASCOT["updated" if data.answers else "gaps" if unresolved else "complete"]
+    return BriefResponse(original_request=data.request, brief=brief,
+                         requirements=requirements,
+                         checklist=[r.description for r in confirmed if r.kind == "deliverable"],
+                         questions=questions, word_count=count,
+                         exceeds_word_limit=count > data.preferences.word_limit,
+                         mascot_message=message)
+
+async def generate(data: AnalyzeRequest) -> BriefResponse:
+    review = await analyze_model({
+        "request": data.request, "attachment_context": data.attachment_context,
+        "approved_answers": [a.model_dump() for a in data.answers],
+        "context": data.preferences.context, "tone": data.preferences.tone,
+        "word_target": data.preferences.word_limit,
+    })
+    return build_response(data, review)

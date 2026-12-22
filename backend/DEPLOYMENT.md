@@ -12,8 +12,10 @@ Do not enable AI_PROVIDER=open on Vercel unless separately hosted model services
 Apply backend/supabase/usage_budget.sql to the dedicated project. Server only:
 SUPABASE_SERVER_SECRET (modern secret key preferred, legacy service_role JWT
 supported), AI_DAILY_LIMIT, AI_PER_USER_DAILY_LIMIT, AI_PER_MINUTE_LIMIT.
-Choose caps below the actual AI Studio quota; the example values 20/5/2 are
-conservative app settings, not verified provider limits. The RPC reserves
+Requested defaults: 10,000 global/day, 25 per user/day, 2 global/minute.
+These application caps are not provider quotas; lower them if needed to stay
+within verified free-tier limits. At 2 global/minute, at most 2,880 requests
+fit in an ordinary 24-hour day. The shared minute cap is not per-user. The RPC reserves
 before each model call, including failed calls, and never refunds. Daily reset
 uses Pacific time; minute windows are fixed. Token-based provider limits can
 still cause 429. Counters contain user UUID and counts only, prune after 3 days

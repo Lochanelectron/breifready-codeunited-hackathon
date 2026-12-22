@@ -9,9 +9,9 @@ async def reserve_ai_slot(user_id: str) -> None:
     if not url or not secret:
         raise HTTPException(503, "AI usage protection is not configured")
     try:
-        day = int(os.environ["AI_DAILY_LIMIT"])
-        user = int(os.environ["AI_PER_USER_DAILY_LIMIT"])
-        minute = int(os.environ["AI_PER_MINUTE_LIMIT"])
+        day = int(os.getenv("AI_DAILY_LIMIT", "10000"))
+        user = int(os.getenv("AI_PER_USER_DAILY_LIMIT", "25"))
+        minute = int(os.getenv("AI_PER_MINUTE_LIMIT", "2"))
         if min(day,user,minute)<1 or user>day:
             raise ValueError("Invalid limits")
     except (KeyError, ValueError):

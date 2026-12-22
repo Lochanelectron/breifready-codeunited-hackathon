@@ -28,3 +28,5 @@ Add explicit saved history and remember non-sensitive decisions via localStorage
 These changes belong to the frontend developer or a separate integration branch.
 AI calls consume shared daily/minute and per-user daily reservations; a 429
 means quota is unavailable. Do not automatically retry. No user key entry.
+
+Usage defaults: 25 requests/user/day, 10,000 requests globally/day, and 2 requests globally/minute. Actual provider limits may be lower. Ordinary 24-hour effective global maximum is 2,880 because of the minute cap.

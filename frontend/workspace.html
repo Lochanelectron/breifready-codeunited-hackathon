@@ -84,10 +84,10 @@
 
   <!-- Main Two-Panel Workspace -->
   <main class="flex-1 w-full max-w-[1360px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-lg sm:py-gutter-xl flex flex-col">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-stretch">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
 
       <!-- LEFT PANEL: Original request -->
-      <section aria-labelledby="panel-request-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col min-h-[640px]">
+      <section id="request-panel" aria-labelledby="panel-request-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col">
         <!-- Panel Header -->
         <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
@@ -105,7 +105,7 @@
         <!-- Textarea Body -->
         <div class="flex-1 p-gutter-lg flex flex-col gap-gutter-sm">
           <label for="request-input" class="sr-only">Your request</label>
-          <textarea id="request-input" class="w-full flex-1 resize-none border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 focus:outline-none leading-relaxed" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas...">We need a new internal vendor onboarding portal so procurement doesn&#39;t have to email spreadsheets back and forth anymore. It has to use our Microsoft Entra ID SSO for internal staff. When a vendor submits their security docs and W-9, it should go through a 3-step approval: Procurement first, then Security, then Finance. Also send a Slack alert to #vendor-ops whenever something happens, though we haven&#39;t decided if that&#39;s on every step or just initial submit. Need this live before Q3 audit, not sure yet how long we keep rejected vendor files or what the target review turnaround time is.</textarea>
+          <textarea id="request-input" maxlength="12000" class="w-full flex-1 resize-none border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 focus:outline-none leading-relaxed" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas...">We need a new internal vendor onboarding portal so procurement doesn&#39;t have to email spreadsheets back and forth anymore. It has to use our Microsoft Entra ID SSO for internal staff. When a vendor submits their security docs and W-9, it should go through a 3-step approval: Procurement first, then Security, then Finance. Also send a Slack alert to #vendor-ops whenever something happens, though we haven&#39;t decided if that&#39;s on every step or just initial submit. Need this live before Q3 audit, not sure yet how long we keep rejected vendor files or what the target review turnaround time is.</textarea>
 
           <!-- Empty / Error Notification -->
           <div id="request-error-banner" hidden role="alert" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-cranberry-red/40 bg-light-error-container text-light-on-error-container">
@@ -117,7 +117,7 @@
         <!-- Bottom Action Bar -->
         <footer class="px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low rounded-b flex flex-wrap items-center justify-between gap-gutter-sm">
           <div class="flex flex-wrap items-center gap-gutter-xs">
-            <input id="file-input" type="file" class="hidden" accept=".txt,.md,.pdf,.docx">
+            <input id="file-input" type="file" class="hidden" accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.webp">
             <!-- COMPONENT: button-with-icon -->
             <button id="btn-attach" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-gutter-md rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent hover:border-light-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
               <span class="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>
@@ -152,7 +152,7 @@
       </section>
 
       <!-- RIGHT PANEL: Generated brief -->
-      <section aria-labelledby="panel-brief-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col min-h-[640px]">
+      <section id="brief-panel" aria-labelledby="panel-brief-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col min-h-[640px]">
         <!-- Panel Header with Compact Toolbar -->
         <header class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
           <h2 id="panel-brief-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Generated brief</h2>

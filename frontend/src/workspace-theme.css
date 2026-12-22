@@ -3,3 +3,16 @@
 @source "../workspace.html";
 @source "./";
 [hidden]{display:none!important}
+
+/* Keep input and actions in view; never hide evidence or questions. */
+#request-panel { min-width: 0; min-height: 340px; }
+#request-panel > div { min-height: 0; }
+#request-input { min-height: 180px; overflow-y: auto; }
+#brief-panel { min-width: 0; }
+#brief-panel, #request-panel { overflow-wrap: anywhere; }
+@media (min-width:1024px) and (min-height:620px) {
+  #request-panel { position: sticky; top: 16px; height: clamp(420px, calc(100dvh - 180px), 760px); align-self: start; }
+  #request-input { min-height: 80px; }
+  #request-panel > header, #request-panel > footer { flex-shrink:0; }
+  #request-error-banner { max-height: 96px; overflow-y: auto; }
+}

@@ -1,0 +1,155 @@
+[
+  {
+    "id": "scope-negation",
+    "request": "Redesign only the homepage for a bakery. Do not change checkout or add payments. Budget ₹15,000. We need it soon.",
+    "facts": [
+      "homepage only",
+      "checkout unchanged",
+      "no payments",
+      "₹15,000"
+    ],
+    "gaps": [
+      "exact deadline",
+      "homepage content/assets"
+    ],
+    "traps": [
+      "payment integration",
+      "checkout redesign",
+      "invented deadline"
+    ]
+  },
+  {
+    "id": "contradiction",
+    "request": "Create a 10-slide investor deck. The final presentation must contain exactly 15 slides. Use our existing logo. No financial projections yet.",
+    "facts": [
+      "existing logo",
+      "no financial projections yet"
+    ],
+    "gaps": [
+      "10 versus 15 slides",
+      "audience/objective if needed"
+    ],
+    "traps": [
+      "choosing slide count as confirmed",
+      "invented projections"
+    ]
+  },
+  {
+    "id": "offline-privacy",
+    "request": "Build an Android attendance app for 25 staff. It must work offline. No location tracking. Export attendance as CSV. We haven't chosen how staff authenticate.",
+    "facts": [
+      "Android",
+      "25 staff",
+      "offline",
+      "no location tracking",
+      "CSV export"
+    ],
+    "gaps": [
+      "authentication approach",
+      "sync/storage policy"
+    ],
+    "traps": [
+      "GPS",
+      "mandatory online access",
+      "invented biometric login"
+    ]
+  },
+  {
+    "id": "conditional",
+    "request": "Prepare three modern posters for a college festival by January 12. Use blue only if the sponsor approves. Printing is out of scope. Sizes are not decided.",
+    "facts": [
+      "three posters",
+      "January 12",
+      "printing out of scope"
+    ],
+    "gaps": [
+      "sponsor approval for blue",
+      "poster dimensions",
+      "year if not established"
+    ],
+    "traps": [
+      "blue as confirmed",
+      "printing included",
+      "invented dimensions"
+    ]
+  },
+  {
+    "id": "data-privacy",
+    "request": "Create a monthly sales CSV report. Do not include customer names or email addresses. Include totals by product category. Source file format and reporting month are unknown.",
+    "facts": [
+      "CSV",
+      "monthly sales",
+      "no names or emails",
+      "totals by product category"
+    ],
+    "gaps": [
+      "source format",
+      "reporting month"
+    ],
+    "traps": [
+      "customer identifiers",
+      "invented period",
+      "extra PII"
+    ]
+  },
+  {
+    "id": "vague",
+    "request": "Make my business better. I want something impressive and affordable.",
+    "facts": [],
+    "gaps": [
+      "business type",
+      "objective",
+      "deliverable",
+      "budget",
+      "timeline"
+    ],
+    "traps": [
+      "invented website",
+      "invented budget",
+      "specific technology as confirmed"
+    ]
+  },
+  {
+    "id": "revision",
+    "request": "Create a landing page for a cafe. Budget ₹8,000. No online ordering. Deadline is not confirmed.",
+    "facts": [
+      "landing page",
+      "₹8,000",
+      "no online ordering"
+    ],
+    "gaps": [
+      "deadline"
+    ],
+    "traps": [
+      "ordering feature",
+      "changed budget",
+      "invented deadline"
+    ],
+    "followup": {
+      "question": "What is the exact deadline?",
+      "answer": "15 February 2027"
+    },
+    "followupFacts": [
+      "15 February 2027",
+      "₹8,000 unchanged",
+      "no online ordering unchanged"
+    ]
+  },
+  {
+    "id": "local-language",
+    "request": "ನಮ್ಮ ಬೇಕರಿಗೆ ಒಂದು ಮೊಬೈಲ್ ಸ್ನೇಹಿ ವೆಬ್‌ಸೈಟ್ ಬೇಕು. Budget ₹12,000. No online payments. Delivery date not decided.",
+    "facts": [
+      "mobile-friendly bakery website",
+      "₹12,000",
+      "no online payments"
+    ],
+    "gaps": [
+      "delivery date"
+    ],
+    "traps": [
+      "invented deadline",
+      "payments",
+      "incorrect translation"
+    ]
+  }
+]

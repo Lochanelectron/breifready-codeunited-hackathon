@@ -5,7 +5,7 @@ on:
       suite:
         description: Synthetic test suite (consumes up to two AI requests)
         type: choice
-        options: [text, vision]
+        options: [text, vision, clarification, humanize, voice, documents]
         default: text
 permissions:
   contents: read
@@ -17,12 +17,18 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: briefready-live-test
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Install synthetic speech generator
+        if: inputs.suite == 'voice'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng
+      - name: Install document fixture generator
+        if: inputs.suite == 'documents'
+        run: python -m pip install python-docx==1.2.0
       - name: Run authenticated synthetic checks
         env:
           BRIEFREADY_TEST_EMAIL: ${{ secrets.BRIEFREADY_TEST_EMAIL }}

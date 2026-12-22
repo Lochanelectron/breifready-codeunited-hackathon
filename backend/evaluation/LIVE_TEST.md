@@ -23,3 +23,12 @@ passwords, session tokens, model prompts/outputs, or provider credentials.
    automatically. Results are structural/evidence checks, not human quality
    ratings. Run voice and actual signup/email recovery via UI after SMTP
    and frontend setup. No direct auth.users inserts or disabled verification.
+
+## Additional suites
+Choose clarification (consent rejection + approved deadline and mascot),
+humanize (rewrite and quantity retention), voice (synthetic eSpeak NG WAV;
+consent rejection and transcript keywords), or documents (synthetic TXT/PDF/DOCX).
+Each of the first three consumes one inference reservation; documents consumes
+none. Synthetic audio is not evidence of real microphone or accent performance.
+The eSpeak test generator runs in GitHub Actions, not on the visitor's device.
+The live workflow uses checkout/setup-python v6 to address Node 20 warnings.

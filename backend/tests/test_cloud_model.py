@@ -7,50 +7,45 @@ from app import model
 
 client = TestClient(app)
 
+def test_login_required():
+    for path, data in [("/api/v1/briefs/analyze",{"request":"Build a site"}),
+                       ("/api/v1/rewrite",{"text":"Test","action":"grammar"})]:
+        assert client.post(path,json=data).status_code == 401
+    assert client.post("/api/v1/attachments/extract",files={"file":("a.txt",b"x")}).status_code == 401
+
 @pytest.fixture
-def configure(monkeypatch):
-    monkeypatch.setenv("AI_PROVIDER", "cloudflare")
-    monkeypatch.setenv("CF_ACCOUNT_ID", "test-account")
-    monkeypatch.setenv("CF_AI_TOKEN", "test-not-a-real-key")
-    monkeypatch.setenv("CF_FREE_PLAN_CONFIRMED", "true")
+def configured(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY","test-server-key")
+    monkeypatch.setenv("GEMINI_FREE_PLAN_CONFIRMED","true")
 
-def install_mock(monkeypatch, handler):
+def mock_provider(monkeypatch, handler):
     original = httpx.AsyncClient
-    monkeypatch.setattr(model.httpx, "AsyncClient",
-        lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
+    monkeypatch.setattr(model.httpx,"AsyncClient",
+        lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs))
 
-def test_cloud_disabled_without_free_confirmation(monkeypatch, configure):
-    monkeypatch.setenv("CF_FREE_PLAN_CONFIRMED", "false")
-    def handler(request):
-        pytest.fail("Unconfirmed billing must not call inference")
-    install_mock(monkeypatch, handler)
-    r = client.post("/api/v1/briefs/analyze", json={"request":"Build a website"})
-    assert r.status_code == 503
+def test_free_guard(monkeypatch, signed_in, configured):
+    monkeypatch.setenv("GEMINI_FREE_PLAN_CONFIRMED","false")
+    mock_provider(monkeypatch,lambda r:pytest.fail("No inference allowed"))
+    assert client.post("/api/v1/briefs/analyze",json={"request":"Build a site"}).status_code == 503
 
-def test_cloud_analysis_and_quota(monkeypatch, configure):
-    calls = []
+def test_shared_key_and_quota(monkeypatch,signed_in,configured):
+    calls=[]
     def handler(request):
         calls.append(request)
-        assert request.headers["Authorization"] == "Bearer test-not-a-real-key"
-        assert str(request.url).endswith("/accounts/test-account/ai/v1/chat/completions")
-        body = json.loads(request.content)
-        assert body["model"].startswith("@cf/")
-        assert body["max_tokens"] <= 2200
-        if len(calls) > 1:
+        assert request.headers["x-goog-api-key"]=="test-server-key"
+        assert request.url.host=="generativelanguage.googleapis.com"
+        assert "test-server-key" not in str(request.url)
+        if len(calls)>1:
             return httpx.Response(429)
-        result = {"requirements":[{"description":"Build a website","status":"confirmed",
-                    "source":"request","quote":"Build a website","kind":"deliverable"}]}
-        return httpx.Response(200, json={"choices":[{"message":{"content":json.dumps(result)}}]})
-    install_mock(monkeypatch, handler)
-    r = client.post("/api/v1/briefs/analyze", json={"request":"Build a website"})
-    assert r.status_code == 200
-    assert r.json()["checklist"] == ["Build a website"]
-    r = client.post("/api/v1/briefs/analyze", json={"request":"Build a website"})
-    assert r.status_code == 429
-    assert len(calls) == 2
+        result={"requirements":[{"description":"Build a site","status":"confirmed","source":"request","quote":"Build a site","kind":"deliverable"}]}
+        return httpx.Response(200,json={"candidates":[{"content":{"parts":[{"text":json.dumps(result)}]}}]})
+    mock_provider(monkeypatch,handler)
+    r=client.post("/api/v1/briefs/analyze",json={"request":"Build a site"})
+    assert r.status_code==200
+    assert r.json()["checklist"]==["Build a site"]
+    assert "test-server-key" not in r.text
+    assert client.post("/api/v1/briefs/analyze",json={"request":"Build a site"}).status_code==429
 
-def test_malformed_model_output(monkeypatch, configure):
-    install_mock(monkeypatch, lambda request: httpx.Response(200,
-        json={"choices":[{"message":{"content":"not valid JSON"}}]}))
-    r = client.post("/api/v1/briefs/analyze", json={"request":"Build a website"})
-    assert r.status_code == 502
+def test_malformed_model(monkeypatch,signed_in,configured):
+    mock_provider(monkeypatch,lambda r:httpx.Response(200,json={"candidates":[{"content":{"parts":[{"text":"invalid"}]}}]}))
+    assert client.post("/api/v1/briefs/analyze",json={"request":"Build a site"}).status_code==502

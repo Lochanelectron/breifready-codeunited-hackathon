@@ -3,7 +3,7 @@ import io
 import base64
 from dotenv import load_dotenv
 load_dotenv()
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
@@ -11,11 +11,12 @@ from docx import Document
 from zipfile import ZipFile
 from .schemas import AnalyzeRequest, BriefResponse, RewriteRequest, RewriteResponse
 from .engine import generate
-from .model import complete
+from .model import complete, MODEL
+from .auth import require_google_user
 
 from .speech import router as speech_router
 
-app = FastAPI(title="BriefReady API", version="0.2.0")
+app = FastAPI(title="BriefReady API", version="0.3.0")
 app.include_router(speech_router)
 
 @app.get("/")
@@ -28,21 +29,21 @@ app.add_middleware(CORSMiddleware,
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "vision_configured": bool(os.getenv("VISION_URL")) or (os.getenv("AI_PROVIDER") == "cloudflare" and bool(os.getenv("CF_AI_TOKEN")) and os.getenv("CF_FREE_PLAN_CONFIRMED") == "true")}
+    return {"status":"ok","provider":"gemini","model":MODEL,"authentication_required":True,"vision_configured":bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true"}
 
-@app.post("/api/v1/briefs/analyze", response_model=BriefResponse)
+@app.post("/api/v1/briefs/analyze", dependencies=[Depends(require_google_user)], response_model=BriefResponse)
 async def analyze(data: AnalyzeRequest):
     if data.answers:
         raise HTTPException(400, "Use the refine endpoint for clarification answers")
     return await generate(data)
 
-@app.post("/api/v1/briefs/refine", response_model=BriefResponse)
+@app.post("/api/v1/briefs/refine", dependencies=[Depends(require_google_user)], response_model=BriefResponse)
 async def refine(data: AnalyzeRequest):
     if not data.consent_to_update or not data.answers:
         raise HTTPException(400, "Provide answers and approve updating the brief")
     return await generate(data)
 
-@app.post("/api/v1/rewrite", response_model=RewriteResponse)
+@app.post("/api/v1/rewrite", dependencies=[Depends(require_google_user)], response_model=RewriteResponse)
 async def rewrite(data: RewriteRequest):
     instruction = ("Correct grammar only." if data.action == "grammar" else
                    "Make the wording natural, concise and human-readable.")
@@ -58,7 +59,7 @@ MAX_BYTES = 3 * 1024 * 1024
 MAX_CHARS = 8000
 Image.MAX_IMAGE_PIXELS = 12_000_000
 
-@app.post("/api/v1/attachments/extract")
+@app.post("/api/v1/attachments/extract", dependencies=[Depends(require_google_user)])
 async def extract(file: UploadFile = File(...)):
     try:
         raw = await file.read(MAX_BYTES + 1)

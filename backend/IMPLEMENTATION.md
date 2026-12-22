@@ -26,3 +26,6 @@ The proposed 90% precision, zero unsupported facts and 30% preparation-time
 improvement are targets. Test on real consented or synthetic inputs.
 Model output, cloud limits and user testing are not verified by unit tests.
 Do not publish participant contact details in the public repository.
+
+## Latest architecture decision
+Google-only login replaces guests. Shared server-side Gemini key replaces Cloudflare and BYOK. No user key UI. Supabase history remains. OAuth configuration, model access, shared durable throttling, deployment and real integration testing pending.

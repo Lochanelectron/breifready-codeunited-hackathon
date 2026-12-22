@@ -30,12 +30,13 @@ export type Body = {
 const BASE = (import.meta.env.VITE_API_BASE_URL||'').replace(/\/$/,'')
 export const isMock = false
 export async function getBrief(path: 'analyze' | 'refine', body: Body): Promise<BriefResponse> {
- return send('briefs/'+path,{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const guest=new URLSearchParams(location.search).get('guest')==='1'
+ return send((guest?'guest/':'briefs/')+path,{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},guest)
 }
-async function send(path: string, init: RequestInit) {
+async function send(path: string, init: RequestInit, guest=false) {
   if (!BASE) throw new Error('Backend URL is not configured.')
   const headers=new Headers(init.headers)
-  headers.set('Authorization','Bearer '+await getAccessToken())
+  if(!guest)headers.set('Authorization','Bearer '+await getAccessToken())
   const res = await fetch(`${BASE}/api/v1/${path}`, {
     method: 'POST', signal: AbortSignal.timeout(90000), ...init, headers,
   }).catch(() => { throw new Error('Could not reach the server. Try again.') })

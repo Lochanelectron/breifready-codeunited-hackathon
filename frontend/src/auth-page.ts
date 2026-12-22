@@ -30,7 +30,7 @@ async function init(){
  try{
   const kind=await callback()
   if(kind==='reset'){const user=await getUser(true);setMode('reset');msg('Reset password for '+user.email)}
-  else if(kind==='confirmed'){setMode('signin');msg('Email verification processed. Sign in to continue.')}
+  else if(kind==='confirmed'){setMode('signin');$('auth-title').textContent='Email verified successfully';msg('Your account is ready. Continue to sign in.')}
   else{try{await getUser();location.replace('/workspace.html')}catch{if(new URLSearchParams(location.search).get('mode')==='signup')setMode('signup')}}
  }catch(e){await signOut();msg(e instanceof Error?e.message:'Invalid link.',true)}
  finally{submit.disabled=false}

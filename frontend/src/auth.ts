@@ -30,12 +30,12 @@ export async function getUser(recovery=false):Promise<User>{
   if(!u.id||!u.email||!u.email_confirmed_at||u.is_anonymous){clear();throw new Error('Verified email required.')}
   return u
 }
-const redirect=()=>encodeURIComponent(location.origin+'/auth.html')
+const redirect=(path='/auth.html')=>encodeURIComponent(location.origin+path)
 export async function signIn(email:string,password:string){
   clear();save(await call('token?grant_type=password','POST',{email,password}))
   try{return await getUser()}catch(e){clear();throw e}
 }
-export async function signUp(email:string,password:string){await call('signup?redirect_to='+redirect(),'POST',{email,password})}
+export async function signUp(email:string,password:string){await call('signup?redirect_to='+redirect('/verified.html'),'POST',{email,password})}
 export async function recover(email:string){await call('recover?redirect_to='+redirect(),'POST',{email})}
 export async function callback():Promise<'reset'|'confirmed'|null>{
   const p=new URLSearchParams(location.hash.slice(1))
@@ -47,6 +47,12 @@ export async function callback():Promise<'reset'|'confirmed'|null>{
     save({access_token:p.get('access_token')||'',refresh_token:p.get('refresh_token')||'',expires_in:Number(p.get('expires_in')||3600)},true)
     await getUser(true);return 'reset'
   }
+  if(p.get('type')!=='signup'&&p.get('type')!=='email')throw new Error('Unexpected email link. Sign in again.')
+  const access=p.get('access_token')
+  if(!access)throw new Error('Invalid verification link.')
+  const verified:User=await call('user','GET',undefined,access)
+  if(!verified.email_confirmed_at||verified.is_anonymous)throw new Error('Email has not been verified.')
+  await call('logout?scope=local','POST',undefined,access).catch(()=>{})
   return 'confirmed'
 }
 export async function signOut(){

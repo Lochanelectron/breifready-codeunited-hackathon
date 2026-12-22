@@ -21,6 +21,7 @@ await page.route('**/*',async route=>{
  if(url.startsWith(supabase+'/auth/v1/token?grant_type=password'))return reply({access_token:token,refresh_token:'fake-refresh',expires_in:3600})
  if(url.startsWith(supabase+'/auth/v1/user')){assert.equal(req.headers().authorization,'Bearer '+token);return reply(user)}
  if(url.startsWith(supabase+'/auth/v1/logout'))return reply({})
+ if(url.startsWith(api+'/api/v1/guest/analyze')){assert.equal(req.headers().authorization,undefined);assert.equal(req.postDataJSON().request,source);return reply(result)}
  if(url.startsWith(api+'/api/v1/briefs/analyze')){assert.equal(req.headers().authorization,'Bearer '+token);assert.equal(req.postDataJSON().request,source);calls++;return reply(result)}
  if(url.startsWith(supabase+'/rest/v1/briefs')){
    assert.equal(req.headers().authorization,'Bearer '+token)
@@ -62,4 +63,19 @@ try{
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('briefready.session.v1')),null)
  assert.deepEqual(errors,[])
  console.log('Logout and session cleanup passed')
+ await page.goto(origin+'/verified.html#access_token='+token+'&refresh_token=fake-refresh&type=signup')
+ await page.getByRole('heading',{name:'Email verified successfully'}).waitFor()
+ assert.equal(await page.evaluate(()=>location.hash),'')
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('briefready.session.v1')),null)
+ console.log('Verified email confirmation screen passed')
+ await page.goto(origin+'/workspace.html?guest=1')
+ await page.getByText('Guest trial · Text only · No saved history').waitFor()
+ assert.equal(await page.locator('#btn-save').isDisabled(),true)
+ assert.equal(await page.locator('#btn-history').isDisabled(),true)
+ assert.equal(await page.locator('#btn-attach').isDisabled(),true)
+ await page.locator('#request-input').fill(source)
+ await page.locator('#btn-generate').click()
+ await page.locator('#deliverables').getByText('Build website').waitFor()
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('briefready.session.v1')),null)
+ console.log('Guest text trial and account feature isolation passed')
 }finally{await browser.close()}

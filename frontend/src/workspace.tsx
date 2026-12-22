@@ -5,8 +5,9 @@ import type { Tone } from './BriefToolbar'
 import mascot from './assets/mascot.png'
 import Clarifications from './Clarifications'
 
-const user = await getUser().catch(() => null)
-if (!user) { location.replace('/auth.html'); throw new Error('Sign-in required') }
+const guest = new URLSearchParams(location.search).get('guest')==='1'
+const user = guest ? null : await getUser().catch(() => null)
+if (!guest && !user) { location.replace('/auth.html'); throw new Error('Sign-in required') }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const request = $<HTMLTextAreaElement>('request-input')
 const editor = $('editable-brief')
@@ -280,8 +281,15 @@ $('friendly-assistant-bar').querySelector('svg')!.parentElement!.replaceWith(
   }),
 )
 
-$('account-label').textContent='Signed in as '+user.email
-$('btn-signout').onclick=async()=>{if(busy)return;await signOut();location.replace('/auth.html')}
+$('account-label').textContent=guest?'Guest trial · Text only · No saved history':'Signed in as '+user?.email
+$('btn-signout').onclick=async()=>{if(busy)return;if(!guest)await signOut();location.replace('/auth.html')}
+if(guest){
+  $('btn-signout').textContent='Sign in / Create account'
+  request.maxLength=4000
+  for(const id of ['btn-history','btn-save','btn-attach','btn-grammar','btn-voice','btn-humanize']){
+    const b=$<HTMLButtonElement>(id);b.disabled=true;b.title='Sign in to unlock this feature'
+  }
+}
 $('btn-theme').onclick=()=>{const dark=document.documentElement.classList.toggle('dark');$('btn-theme').textContent=dark?'Light mode':'Dark mode'}
 $('btn-humanize').onclick=async()=>{
   if(busy||!editor.innerText.trim())return

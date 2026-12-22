@@ -31,3 +31,9 @@ Do not publish participant contact details in the public repository.
 Google-only login replaces guests. Shared server-side Gemini key replaces Cloudflare and BYOK. No user key UI. Supabase history remains. OAuth configuration, model access, shared durable throttling, deployment and real integration testing pending.
 
 Original-stack compatibility: OPEN_STACK.md tracks actual vs proposed tools; the optional OLMo/SmolVLM llama.cpp adapter and Vosk/eSpeak runtime have been written, not deployed. Podman build recipe added; Playwright and model benchmarks remain outstanding.
+
+## Frontend alignment and quota
+Reviewed frontend/workspace at ae8d281; existing API shapes match, auth header
+and UI feature gaps documented in FRONTEND.md. Durable usage reservation code
+and SQL added; verify migration/permissions and configure server-only secrets
+and caps before deployment. No modifications to frontend/workspace.

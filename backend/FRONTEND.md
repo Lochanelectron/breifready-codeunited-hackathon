@@ -12,3 +12,19 @@ No API key UI. Disclose that AI inputs are sent to Google and free-tier content 
 Google OAuth provider and redirects must be configured; live inference is not verified. Before public release add durable shared per-user/global rate limits.
 
 Optional administrator-selected open profile: /health reports provider, speech_format and read_aloud. For pcm-wav-16khz-mono, capture/resample microphone audio to mono 16 kHz signed 16-bit PCM WAV (max 60s); otherwise use hosted browser audio. If read_aloud=espeak-ng, authenticated POST /api/v1/speech/read-aloud with {text} returns WAV; play blob and revoke object URL. Hosted mode uses browser voices. No user mode/credential selection necessary.
+
+## Alignment review of frontend/workspace (ae8d281)
+The frontend's analyze/refine/rewrite/attachment/transcribe paths and body types
+match the backend. Its current fetch calls omit Authorization; add the
+Supabase access token to every POST in both getBrief and send. Preserve FormData
+content-type handling. VITE_API_BASE_URL points to the hosted API (no trailing
+slash). Never put GEMINI_API_KEY or SUPABASE_SERVER_SECRET in VITE variables.
+Login must gate even sample mode in the submitted app; sample data is not AI.
+App.run(refine) must pass attachment_context again, retain approved answers,
+and set preferences.friendly to the actual toggle (backend only uses it for
+mascot copy). Render checklist, copy prioritized questions and add humanize
+via the existing rewrite action. Show priority and optional length warning.
+Add explicit saved history and remember non-sensitive decisions via localStorage.
+These changes belong to the frontend developer or a separate integration branch.
+AI calls consume shared daily/minute and per-user daily reservations; a 429
+means quota is unavailable. Do not automatically retry. No user key entry.

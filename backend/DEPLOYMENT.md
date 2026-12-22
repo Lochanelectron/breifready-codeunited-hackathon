@@ -7,3 +7,15 @@ Google OAuth + server-owned Gemini key. No Cloudflare token or user key entry.
 5. Before exposing AI endpoints publicly, implement durable per-user/global throttling and verify actual free quota. Test auth, inference, vision, speech, history isolation. No paid fallback.
 
 Do not enable AI_PROVIDER=open on Vercel unless separately hosted model services are already available; the full optional runtime is intended for a Podman-capable host. See OPEN_STACK.md.
+
+## Durable shared usage protection
+Apply backend/supabase/usage_budget.sql to the dedicated project. Server only:
+SUPABASE_SERVER_SECRET (modern secret key preferred, legacy service_role JWT
+supported), AI_DAILY_LIMIT, AI_PER_USER_DAILY_LIMIT, AI_PER_MINUTE_LIMIT.
+Choose caps below the actual AI Studio quota; the example values 20/5/2 are
+conservative app settings, not verified provider limits. The RPC reserves
+before each model call, including failed calls, and never refunds. Daily reset
+uses Pacific time; minute windows are fixed. Token-based provider limits can
+still cause 429. Counters contain user UUID and counts only, prune after 3 days
+on the next reservation. No user can execute this RPC through the frontend.
+If reservation fails, no inference proceeds. Never share the server secret.

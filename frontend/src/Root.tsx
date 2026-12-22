@@ -1,4 +1,1 @@
-export default function Root() {
-  window.location.replace(window.location.hash === '#app' ? '/workspace.html' : '/landing.html')
-  return null
-}
+export default function Root(){const h=window.location.hash;window.location.replace(h.includes('access_token=')||h.includes('error=')?'/auth.html'+h:h==='#app'?'/workspace.html':'/landing.html');return null}

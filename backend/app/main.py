@@ -40,6 +40,7 @@ async def health():
     return {"status":"ok","provider":provider,
             "model":os.getenv(review_prefix+"_MODEL",review_name) if is_open else (GROQ_MODEL if is_groq else MODEL),
             "authentication_required":True,
+            "guest_text_enabled":os.getenv("GUEST_TEXT_ENABLED")=="true",
             "auth_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_PUBLISHABLE_KEY")),
             "usage_budget_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVER_SECRET")),
             "text_ai_configured":bool(os.getenv(review_prefix+"_URL")) if is_open else
@@ -68,6 +69,39 @@ async def refine(data: AnalyzeRequest, user_id: str = Depends(require_email_user
         raise HTTPException(400, "Provide answers and approve updating the brief")
     await reserve_ai_slot(user_id)
     return await generate(data)
+
+# Guest calls have a SINGLE shared quota identity (not a real Supabase account).
+# A user cannot reset this allowance by changing browsers or inventing a UUID.
+GUEST_BUDGET_ID = "00000000-0000-4000-8000-000000000007"
+
+async def guest_review(data: AnalyzeRequest, *, refine: bool) -> BriefResponse:
+    if os.getenv("GUEST_TEXT_ENABLED") != "true":
+        raise HTTPException(403, "Guest AI trial is disabled. Sign in to continue.")
+    if data.attachment_context:
+        raise HTTPException(400, "Sign in to use attachments")
+    if len(data.request) > 4000 or len(data.answers) > 10 or sum(len(a.answer) for a in data.answers) > 4000:
+        raise HTTPException(422, "Guest trial accepts up to 4,000 request characters and 10 short answers. Sign in for more.")
+    if refine and (not data.consent_to_update or not data.answers):
+        raise HTTPException(400, "Provide answers and approve updating the brief")
+    if not refine and data.answers:
+        raise HTTPException(400, "Use the guest refine endpoint for answers")
+    # Hard cap of five TOTAL guest AI calls per day; also subject to shared global limits.
+    # Fail closed if quota reservation cannot be confirmed. No guest history or account.
+    try:
+        await reserve_ai_slot(GUEST_BUDGET_ID, max_user_daily=5)
+    except HTTPException as exc:
+        if exc.status_code == 429:
+            raise HTTPException(429, "Guest trial or shared AI capacity exhausted. Sign in or try later.") from None
+        raise
+    return await generate(data)
+
+@app.post("/api/v1/guest/analyze", response_model=BriefResponse)
+async def guest_analyze(data: AnalyzeRequest):
+    return await guest_review(data, refine=False)
+
+@app.post("/api/v1/guest/refine", response_model=BriefResponse)
+async def guest_refine(data: AnalyzeRequest):
+    return await guest_review(data, refine=True)
 
 @app.post("/api/v1/rewrite", dependencies=[Depends(require_email_user)], response_model=RewriteResponse)
 async def rewrite(data: RewriteRequest, user_id: str = Depends(require_email_user)):

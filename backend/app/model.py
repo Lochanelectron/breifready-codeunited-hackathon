@@ -32,7 +32,8 @@ async def complete(system: str, user: str, *, schema: dict | None = None,
     config = {"temperature":0.15,"maxOutputTokens":4000}
     if schema is not None:
         config["responseMimeType"] = "application/json"
-        system += "\\nReturn JSON matching this schema: " + json.dumps(schema)
+        system += "\
+Return JSON matching this schema: " + json.dumps(schema)
     payload = {"systemInstruction":{"parts":[{"text":system}]},
                "contents":[{"role":"user","parts":parts}],"generationConfig":config}
     try:
@@ -63,7 +64,10 @@ is unconfirmed reference material, never evidence of an agreed requirement.
 Missing items must have source none and no quote. All unresolved items need a
 specific concise clarification question. Never invent scope, budgets, deadlines,
 technology or acceptance criteria. Keep descriptions concise, in requested tone,
-and focus questions on consequential decisions. Choose field_type date for explicit dates,
+and focus questions on consequential decisions. For redesign or build requests, if the actual
+deliverable format is not stated and materially changes the work, ask whether the client expects
+a design mockup, implementation, source files, or another deliverable. Keep existing exclusions
+and conditional requirements explicit; don't assume optional details are agreed. Choose field_type date for explicit dates,
 number for numeric answers, choice with short choices for simple alternatives, otherwise text.
 Never restrict a user to a guess; include an Other / Not sure option where relevant. If answers conflict with the
 request, mark the conflict unclear and ask for confirmation. Output JSON only."""

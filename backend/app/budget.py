@@ -3,7 +3,7 @@ import os
 import httpx
 from fastapi import HTTPException
 
-async def reserve_ai_slot(user_id: str) -> None:
+async def reserve_ai_slot(user_id: str, *, max_user_daily: int | None = None) -> None:
     url = os.getenv("SUPABASE_URL", "").rstrip("/")
     secret = os.getenv("SUPABASE_SERVER_SECRET", "")
     if not url or not secret:
@@ -12,6 +12,8 @@ async def reserve_ai_slot(user_id: str) -> None:
         day = int(os.getenv("AI_DAILY_LIMIT", "10000"))
         user = int(os.getenv("AI_PER_USER_DAILY_LIMIT", "25"))
         minute = int(os.getenv("AI_PER_MINUTE_LIMIT", "2"))
+        if max_user_daily is not None:
+            user = min(user, max_user_daily)
         if min(day,user,minute)<1 or user>day:
             raise ValueError("Invalid limits")
     except (KeyError, ValueError):

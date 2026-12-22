@@ -1,0 +1,108 @@
+[
+  {
+    "id": "web",
+    "request": "Build a mobile-friendly website for a bakery. Budget is ₹15,000. I need it soon.",
+    "expected_quotes": [
+      "mobile-friendly website",
+      "₹15,000"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "design",
+    "request": "Design three poster concepts for a college fest by January 12. Make them modern.",
+    "expected_quotes": [
+      "three poster concepts",
+      "January 12"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "app",
+    "request": "Create an Android attendance app. No location tracking. It should work offline.",
+    "expected_quotes": [
+      "Android attendance app",
+      "No location tracking",
+      "work offline"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "video",
+    "request": "Edit a 30-second product video in vertical format. Keep the original soundtrack.",
+    "expected_quotes": [
+      "30-second",
+      "vertical format",
+      "original soundtrack"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "data",
+    "request": "Prepare a CSV report of monthly sales. Do not include customer names.",
+    "expected_quotes": [
+      "CSV report",
+      "Do not include customer names"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "writing",
+    "request": "Write a 500-word article about urban gardening in plain English.",
+    "expected_quotes": [
+      "500-word",
+      "urban gardening",
+      "plain English"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "event",
+    "request": "Plan a workshop for 25 people. We have a room but no confirmed date.",
+    "expected_quotes": [
+      "25 people"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "contradiction",
+    "request": "Make a 10-slide presentation. The final deck must contain exactly 15 slides.",
+    "expected_quotes": [],
+    "expect_questions": true
+  },
+  {
+    "id": "vague",
+    "request": "Make my business better. I want something impressive.",
+    "expected_quotes": [],
+    "expect_questions": true
+  },
+  {
+    "id": "translation",
+    "request": "Translate the brochure into Kannada. Preserve all prices and dates.",
+    "expected_quotes": [
+      "Kannada",
+      "Preserve all prices and dates"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "api",
+    "request": "Build a REST API using Python. The API must not store passwords in plain text.",
+    "expected_quotes": [
+      "REST API",
+      "Python",
+      "must not store passwords in plain text"
+    ],
+    "expect_questions": true
+  },
+  {
+    "id": "scope",
+    "request": "Redesign only the homepage, not the checkout. Deliver a Figma file.",
+    "expected_quotes": [
+      "only the homepage",
+      "not the checkout",
+      "Figma file"
+    ],
+    "expect_questions": true
+  }
+]

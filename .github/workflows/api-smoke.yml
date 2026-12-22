@@ -1,0 +1,43 @@
+name: Hosted API smoke test
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/api-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check public FastAPI health, schema and authentication
+        env:
+          API_BASE: https://briefready-api-eta.vercel.app
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base = os.environ["API_BASE"]
+          def get(path):
+              with urllib.request.urlopen(base+path, timeout=25) as response:
+                  return json.load(response)
+          health = get("/health")
+          assert health["status"] == "ok", "Health check did not report ok"
+          assert health["authentication_required"] is True
+          schema = get("/openapi.json")
+          assert schema["info"]["title"] == "BriefReady API"
+          for path in ("briefs/analyze","briefs/refine","rewrite","attachments/extract","speech/transcribe"):
+              assert "post" in schema["paths"]["/api/v1/"+path], path
+          request = urllib.request.Request(base+"/api/v1/briefs/analyze",
+                    data=b'{"request":"Synthetic smoke test"}',
+                    headers={"Content-Type":"application/json"},method="POST")
+          try:
+              with urllib.request.urlopen(request, timeout=25):
+                  raise AssertionError("Anonymous generation was not blocked")
+          except urllib.error.HTTPError as exc:
+              assert exc.code == 401, f"Expected 401, received {exc.code}"
+              body = json.load(exc)
+              assert "detail" in body, "Expected application authentication response"
+          print("Public health, schema and anonymous authentication rejection verified.")
+          print("Live authenticated inference is not tested by this workflow.")
+          PY

@@ -22,8 +22,8 @@ def test_probe_sends_null_user(monkeypatch):
     original=httpx.AsyncClient
     def handler(request):
         assert request.headers["apikey"]=="sb_secret_test"
-        assert json.loads(request.content)["p_user"] is None
-        return httpx.Response(200,json=False)
+        assert json.loads(request.content)["p_scope"] is None
+        return httpx.Response(200,json='invalid')
     monkeypatch.setattr(budget.httpx,"AsyncClient",lambda **kw:original(transport=httpx.MockTransport(handler),**kw))
     assert asyncio.run(budget.probe_budget_connection()) is True
 

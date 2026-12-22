@@ -1,18 +1,8 @@
-type Question = {
-  question: string
-  priority: 'high' | 'medium' | 'low'
-  field_type: 'text' | 'date' | 'number' | 'choice'
-  choices?: string[]
-}
-
-// sample data until the API is connected
-const questions: Question[] = [
-  { question: 'When do you need the website?', priority: 'high', field_type: 'date' },
-  { question: 'Do you want to sell online?', priority: 'high', field_type: 'choice', choices: ['Yes', 'No, only show products'] },
-  { question: 'Do you have brand colours?', priority: 'low', field_type: 'text' },
-]
+import type { Question } from './api'
 
 type Props = {
+  questions: Question[]
+  loading: boolean
   answers: Record<string, string>
   onChange: (question: string, answer: string) => void
   onRegenerate: () => void
@@ -20,12 +10,12 @@ type Props = {
 
 const input = 'mt-1 w-full rounded-md border border-slate-300 p-2 focus:outline-2 focus:outline-blue-600'
 
-export default function Clarifications({ answers, onChange, onRegenerate }: Props) {
+export default function Clarifications({ questions, loading, answers, onChange, onRegenerate }: Props) {
   const hasAnswer = Object.values(answers).some((a) => a.trim())
 
   return (
     <div className="mt-4 border-t border-slate-200 pt-4">
-      <h2 className="mb-3 font-medium">Missing information (sample)</h2>
+      <h2 className="mb-3 font-medium">Missing information</h2>
       {questions.map(({ question, field_type, choices = [] }) => {
         const value = answers[question] ?? ''
         return (
@@ -62,7 +52,7 @@ export default function Clarifications({ answers, onChange, onRegenerate }: Prop
         )
       })}
       <button
-        disabled={!hasAnswer}
+        disabled={!hasAnswer || loading}
         onClick={onRegenerate}
         className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
       >

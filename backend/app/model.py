@@ -4,11 +4,19 @@ import httpx
 from fastapi import HTTPException
 from pydantic import ValidationError
 from .schemas import ModelReview
+from .open_inference import llama_complete
 
 MODEL = "gemini-3.5-flash-lite"
 
 async def complete(system: str, user: str, *, schema: dict | None = None,
                    vision_image: str | None = None, audio: tuple[str,str] | None = None) -> str:
+    provider = os.getenv("AI_PROVIDER", "gemini")
+    if provider == "open":
+        if audio is not None:
+            raise HTTPException(503, "Use the configured open-source speech endpoint")
+        return await llama_complete(system, user, schema=schema, vision_image=vision_image)
+    if provider != "gemini":
+        raise HTTPException(503, "AI provider not configured")
     key = os.getenv("GEMINI_API_KEY", "")
     if not key or os.getenv("GEMINI_FREE_PLAN_CONFIRMED") != "true":
         raise HTTPException(503, "Free AI service is not configured")

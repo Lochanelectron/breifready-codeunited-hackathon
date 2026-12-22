@@ -7,3 +7,5 @@ Gemini is proprietary; project source may be open-source. Free-tier inputs may b
 used by Google to improve products. Do not use confidential content.
 Automated mock tests do not establish live provider availability.
 AI-assisted implementation; disclose for hackathon. Frontend branch untouched.
+
+Optional open-source profile: see OPEN_STACK.md. Requires separate private model servers, Vosk model, and eSpeak NG. It is not enabled or live-tested on the hosted deployment.

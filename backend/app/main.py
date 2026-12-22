@@ -29,7 +29,15 @@ app.add_middleware(CORSMiddleware,
 
 @app.get("/health")
 async def health():
-    return {"status":"ok","provider":"gemini","model":MODEL,"authentication_required":True,"vision_configured":bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true"}
+    provider = os.getenv("AI_PROVIDER","gemini")
+    is_open = provider == "open"
+    return {"status":"ok","provider":provider,
+            "model":os.getenv("OLMO_MODEL","olmo2") if is_open else MODEL,
+            "authentication_required":True,
+            "vision_configured":bool(os.getenv("SMOLVLM_URL")) if is_open else
+                bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true",
+            "speech_format":"pcm-wav-16khz-mono" if is_open else "browser-audio",
+            "read_aloud":"espeak-ng" if is_open else "browser"}
 
 @app.post("/api/v1/briefs/analyze", dependencies=[Depends(require_google_user)], response_model=BriefResponse)
 async def analyze(data: AnalyzeRequest):

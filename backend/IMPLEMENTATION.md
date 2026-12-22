@@ -29,3 +29,5 @@ Do not publish participant contact details in the public repository.
 
 ## Latest architecture decision
 Google-only login replaces guests. Shared server-side Gemini key replaces Cloudflare and BYOK. No user key UI. Supabase history remains. OAuth configuration, model access, shared durable throttling, deployment and real integration testing pending.
+
+Original-stack compatibility: OPEN_STACK.md tracks actual vs proposed tools; the optional OLMo/SmolVLM llama.cpp adapter and Vosk/eSpeak runtime have been written, not deployed. Podman build recipe added; Playwright and model benchmarks remain outstanding.

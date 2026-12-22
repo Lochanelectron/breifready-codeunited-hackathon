@@ -9,12 +9,12 @@ from .open_inference import llama_complete
 MODEL = "gemini-3.5-flash-lite"
 
 async def complete(system: str, user: str, *, schema: dict | None = None,
-                   vision_image: str | None = None, audio: tuple[str,str] | None = None) -> str:
+                   vision_image: str | None = None, audio: tuple[str,str] | None = None, purpose: str = "review") -> str:
     provider = os.getenv("AI_PROVIDER", "gemini")
     if provider == "open":
         if audio is not None:
             raise HTTPException(503, "Use the configured open-source speech endpoint")
-        return await llama_complete(system, user, schema=schema, vision_image=vision_image)
+        return await llama_complete(system, user, schema=schema, vision_image=vision_image, purpose=purpose)
     if provider != "gemini":
         raise HTTPException(503, "AI provider not configured")
     key = os.getenv("GEMINI_API_KEY", "")

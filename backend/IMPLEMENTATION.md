@@ -37,3 +37,5 @@ Reviewed frontend/workspace at ae8d281; existing API shapes match, auth header
 and UI feature gaps documented in FRONTEND.md. Durable usage reservation code
 and SQL added; verify migration/permissions and configure server-only secrets
 and caps before deployment. No modifications to frontend/workspace.
+
+Qwen3.5 2B, Qwen2.5 1.5B and SmolLM2 1.7B are cloud open-profile candidates with adapter routing and mock tests. No real model hosting or performance claim yet.

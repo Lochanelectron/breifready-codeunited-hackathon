@@ -21,3 +21,5 @@ uses Pacific time; minute windows are fixed. Token-based provider limits can
 still cause 429. Counters contain user UUID and counts only, prune after 3 days
 on the next reservation. No user can execute this RPC through the frontend.
 If reservation fails, no inference proceeds. Never share the server secret.
+
+Cloud model choices are configured in OPEN_STACK.md and .env.example. Keep Gemini as the provisional configured profile until a free model server is secured and tested; no user browser inference or personal API keys.

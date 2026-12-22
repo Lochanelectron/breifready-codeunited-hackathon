@@ -40,3 +40,26 @@ No model downloads occur automatically in Vercel or CI.
 Vosk input is mono 16 kHz 16-bit PCM WAV; eSpeak output is WAV.
 Test real models before advertising support. The open profile is not a running
 deployment, and the public demo uses Gemini if its free project is configured.
+
+## Cloud-only model selection (December 22, 2026)
+The user requests cloud processing, not browser model downloads. For an operator-
+managed llama.cpp cloud server, use AI_PROVIDER=open, OPEN_REVIEW_MODEL=qwen35,
+OPEN_REWRITE_MODEL=smollm2. Set QWEN35_URL and SMOLLM2_URL to actual /v1 endpoints,
+with corresponding model aliases and server-only HTTPS bearer tokens as needed.
+Set OPEN_REVIEW_MODEL=qwen25 to compare the alternative on identical test cases;
+no automatic fallback. OLMo 2 remains a supported original-proposal candidate.
+Qwen 3.5 0.8B is an optional rewrite candidate, not required alongside SmolLM2.
+See https://huggingface.co/Qwen/Qwen3.5-2B,
+https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct and
+https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct (Apache-2.0).
+All three lack ready-made Hugging Face Inference Providers deployments in their
+model cards at review time. Free CPU Docker Spaces now require a subscription;
+ZeroGPU is quota-limited. OCI Always Free A1 offers 2 OCPUs and 12 GB RAM subject
+to capacity/reclamation. No cloud model instance has been provisioned. Vercel
+Hobby is not a suitable host for the model weights. Benchmark CPU latency and
+memory with quantized models before switching; configure Qwen non-thinking
+mode on the tested llama.cpp release for JSON extraction. Do not load all
+models concurrently without memory and throughput measurement. SmolVLM,
+Vosk/eSpeak remain the optional open profile. All users sign in only with Google.
+Existing Gemini configuration remains unchanged until a viable cloud host is
+available; do not buy compute or silently change provider.

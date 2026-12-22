@@ -77,3 +77,12 @@ export function fixGrammar(text: string): Promise<{ text: string }> {
     body: JSON.stringify({ text, action: 'grammar', word_limit: 1000 }),
   })
 }
+export async function transcribe(audio: Blob): Promise<string> {
+  const form = new FormData()
+  const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('ogg') ? 'ogg' : 'webm'
+  form.append('file', audio, `voice.${ext}`)
+  form.append('consent', 'true')
+  const data = await send('speech/transcribe', { body: form })
+  if (typeof data.text !== 'string') throw new Error('Unexpected reply from the server.')
+  return data.text
+}

@@ -1,8 +1,11 @@
+
 import { useState } from 'react'
 import Clarifications from './Clarifications'
 import BriefToolbar, { type Tone } from './BriefToolbar'
 import { getBrief, isMock, type BriefResponse } from './api'
 import RequestTools, { type Attachment } from './RequestTools'
+import { VoiceInput, ReadAloud } from './Voice'
+import Mascot from './Mascot'
 
 const panel = 'flex flex-col rounded-lg border border-slate-200 bg-white p-4'
 const button = 'rounded-md px-4 py-2 text-sm font-medium disabled:opacity-40'
@@ -19,6 +22,7 @@ export default function App() {
   const [wordLimit, setWordLimit] = useState(250)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [friendly, setFriendly] = useState(false)
   const [attachment, setAttachment] = useState<Attachment | null>(null)
 
   const apply = (data: BriefResponse) => {
@@ -66,8 +70,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
-      <header className="border-b border-slate-200 bg-white px-6 py-3">
+      <header className={`flex items-center justify-between border-b px-6 py-3 ${friendly ? 'border-amber-300 bg-amber-100' : 'border-slate-200 bg-white'}`}>
         <h1 className="text-lg font-semibold">BriefReady</h1>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={friendly} onChange={(e) => setFriendly(e.target.checked)} />
+          Friendly mode
+        </label>
       </header>
 
       <main className="grid flex-1 gap-4 p-4 lg:grid-cols-2">
@@ -77,6 +85,7 @@ export default function App() {
             maxLength={12000} placeholder="Describe what you need, in your own words." className={box} />
                       <RequestTools request={request} onRequest={setRequest}
             attachment={attachment} onAttachment={setAttachment} />
+                      <VoiceInput onText={(t) => setRequest((r) => (r ? `${r} ${t}` : t).slice(0, 12000))} />
           <div className="mt-3 flex justify-end gap-2">
             <button className={`${button} border border-slate-300`} disabled={loading} onClick={clear}>Clear</button>
             <button className={`${button} bg-blue-600 text-white`} disabled={loading || !request.trim()} onClick={() => run('analyze')}>
@@ -89,6 +98,7 @@ export default function App() {
         <section className={panel}>
           <label htmlFor="brief" className="mb-2 font-medium">Generated brief{isMock && ' (sample mode)'}</label>
           <BriefToolbar brief={brief} tone={tone} wordLimit={wordLimit} onTone={setTone} onWordLimit={setWordLimit} />
+                    <ReadAloud text={brief} />
           <textarea id="brief" value={brief} onChange={(e) => { setBrief(e.target.value); setEdited(true) }}
             placeholder="Your brief will appear here." className={box} />
 
@@ -118,7 +128,8 @@ export default function App() {
         </section>
       </main>
 
-      <footer className="px-6 py-3 text-xs text-slate-500">BriefReady</footer>
+            <footer className={`px-6 py-3 text-xs text-slate-500 ${friendly ? 'pb-48' : ''}`}>BriefReady</footer>
+      {friendly && !error && <Mascot loading={loading} questionCount={result ? result.questions.length : null} />}
     </div>
   )
 }

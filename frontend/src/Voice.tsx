@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Mic } from 'lucide-react'
 import { isMock, transcribe } from './api'
 
 const btn = 'rounded-md border border-slate-300 px-3 py-1 text-sm disabled:opacity-40'
@@ -48,7 +49,7 @@ export function VoiceInput({ onText }: { onText: (text: string) => void }) {
         <button className={`${btn} text-red-700`} onClick={() => recorder.current?.stop()}>● Stop recording</button>
       ) : (
         <button className={btn} disabled={state !== 'idle'} onClick={start}>
-          {state === 'working' ? 'Transcribing…' : 'Voice typing'}
+         {state === 'working' ? 'Transcribing…' : <><Mic size={16} />Voice typing</>}
         </button>
       )}
       {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Paperclip, SpellCheck } from 'lucide-react'
 import { extractFile, fixGrammar } from './api'
 
 export type Attachment = { name: string; text: string; truncated: boolean }
@@ -38,7 +39,7 @@ export default function RequestTools({ request, onRequest, attachment, onAttachm
     <div className="mt-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <label className={btn}>
-          Attach file
+            <Paperclip size={16} />Attach file
           <input type="file" className="sr-only" disabled={!!busy}
             accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.webp"
             onChange={(e) => { upload(e.target.files?.[0]); e.target.value = '' }} />
@@ -48,7 +49,7 @@ export default function RequestTools({ request, onRequest, attachment, onAttachm
             const data = await fixGrammar(request)
             setFix({ from: request, to: data.text })
           })}>
-          Fix grammar
+                    <SpellCheck size={16} />Fix grammar
         </button>
         <span role="status">{busy}</span>
       </div>

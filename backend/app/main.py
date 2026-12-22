@@ -13,6 +13,7 @@ from .schemas import AnalyzeRequest, BriefResponse, RewriteRequest, RewriteRespo
 from .engine import generate
 from .model import complete, MODEL
 from .open_inference import select_model
+from .groq_inference import GROQ_MODEL, GROQ_SPEECH_MODEL, configured as groq_configured
 from .auth import require_email_user
 from .budget import reserve_ai_slot, probe_budget_connection
 
@@ -34,15 +35,18 @@ async def health():
     provider = os.getenv("AI_PROVIDER","gemini")
     is_open = provider == "open"
     review_prefix, review_name = select_model() if is_open else ("", MODEL)
+    is_groq = provider == "groq"
+    cloud_ready = groq_configured() if is_groq else (provider == "gemini" and bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true")
     return {"status":"ok","provider":provider,
-            "model":os.getenv(review_prefix+"_MODEL",review_name) if is_open else MODEL,
+            "model":os.getenv(review_prefix+"_MODEL",review_name) if is_open else (GROQ_MODEL if is_groq else MODEL),
             "authentication_required":True,
             "auth_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_PUBLISHABLE_KEY")),
             "usage_budget_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVER_SECRET")),
             "text_ai_configured":bool(os.getenv(review_prefix+"_URL")) if is_open else
-                provider == "gemini" and bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true",
+                cloud_ready,
             "vision_configured":bool(os.getenv("SMOLVLM_URL")) if is_open else
-                bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true",
+                cloud_ready,
+            "speech_model":GROQ_SPEECH_MODEL if is_groq else None,
             "speech_format":"pcm-wav-16khz-mono" if is_open else "browser-audio",
             "read_aloud":"espeak-ng" if is_open else "browser"}
 

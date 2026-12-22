@@ -41,3 +41,5 @@ and caps before deployment. No modifications to frontend/workspace.
 Qwen3.5 2B, Qwen2.5 1.5B and SmolLM2 1.7B are cloud open-profile candidates with adapter routing and mock tests. No real model hosting or performance claim yet.
 
 Latest decision supersedes Google-only auth: mandatory Supabase verified email/password login; no Google OAuth credentials or user AI keys. Email delivery, signup and frontend integration remain pending.
+
+Groq Free Qwen 3.8 27B text/vision and Whisper Large V3 Turbo speech adapter implemented for hosted demo. Original open-model adapters retained. Live inference pending free-plan confirmation and authenticated tests.

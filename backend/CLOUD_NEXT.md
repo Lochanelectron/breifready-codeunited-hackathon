@@ -23,3 +23,5 @@ No user API keys or local model downloads. The hosted API remains fail-closed
 until admin credentials and inference are configured.
 
 Production configuration: Supabase URL, publishable key and sensitive server secret were added and redeployed. Health returned 200; live authenticated RPC access remains unverified. GET /api/v1/session is the non-consuming integration check after a verified email login. It calls the service-only quota RPC with a null user, which returns false before updating counters. No token or secret is returned. Model hosting and SMTP still require operator setup.
+
+Oracle excluded due to payment verification. Groq Free chosen for hosted demo; set AI_PROVIDER=groq and GROQ_FREE_PLAN_CONFIRMED=true only after checking actual organization is Free with no paid plan. Existing sensitive production variable BriefReady is supported directly (GROQ_API_KEY is conventional alias). Never read or commit its value. Public limits list 100 requests/day per chosen model, 10/minute, plus token/audio quotas. App caps do not increase provider limits. No fallback. SmolLM2 and smaller Qwen remain optional adapters, not deployed. Live inference pending.

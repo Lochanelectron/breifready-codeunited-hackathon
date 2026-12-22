@@ -34,3 +34,5 @@ Usage defaults: 25 requests/user/day, 10,000 requests globally/day, and 2 reques
 Cloud open-model routing is operator-only: Qwen3.5 2B review, Qwen2.5 1.5B alternative, SmolLM2 1.7B rewrite. Existing request shapes unchanged. Do not add browser model downloads or a provider/key selector.
 
 Authenticated integration diagnostic: GET /api/v1/session with the same Bearer session token returns authenticated and usage_budget_connected booleans. It does not consume AI quota or return user details. /health exposes configuration-presence flags only, not actual provider readiness. Use this to distinguish login/database configuration from model availability.
+
+Groq hosted profile: Qwen 3.8 27B text/vision and Whisper Large V3 Turbo voice. API shapes unchanged. No personal keys. Respect provider 429 responses; do not retry automatically. Input is sent to the cloud provider. No sensitive demo data.

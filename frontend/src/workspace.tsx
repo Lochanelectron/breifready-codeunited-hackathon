@@ -1,9 +1,12 @@
 import { createRoot } from 'react-dom/client'
-import { extractFile, fixGrammar, getBrief, transcribe, type BriefResponse } from './api'
+import { getUser, signOut, historyRequest } from './auth'
+import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
 import type { Tone } from './BriefToolbar'
 import mascot from './assets/mascot.png'
 import Clarifications from './Clarifications'
 
+const user = await getUser().catch(() => null)
+if (!user) { location.replace('/auth.html'); throw new Error('Sign-in required') }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const request = $<HTMLTextAreaElement>('request-input')
 const editor = $('editable-brief')
@@ -26,6 +29,10 @@ let friendly = false
 let popup = false
 let busy = false
 let version = 0
+let approved: Record<string,string> = {}
+let reviewedContext = ''
+let previous: {result:BriefResponse|null; text:string; approved:Record<string,string>; context:string}|null = null
+const rememberUndo = () => { previous={result,text:editor.innerText,approved:{...approved},context:reviewedContext} }
 
 const root = createRoot(document.body.appendChild(document.createElement('div')))
 
@@ -66,7 +73,7 @@ function renderQuestions() {
       input.type = q.field_type === 'choice' ? 'text' : q.field_type
       input.placeholder = q.choices?.join(' / ') ?? 'Your answer (optional)'
       input.maxLength = 2000
-      label.textContent = `${i + 1}. ${q.question}`
+      label.textContent = `${i + 1}. [${q.priority}] ${q.question}`
       input.oninput = () => { answers[q.question] = input.value; labelButton() }
       if (q.choices?.length) {
         const options = document.createElement('datalist')
@@ -100,13 +107,15 @@ function renderResult() {
     const [text, badge] = Array.from(li.children) as HTMLElement[]
     const [color, icon] = styles[r.status]
     text.textContent = r.description
-    text.title = r.quote
+    if (r.quote) { const quote=document.createElement('small'); quote.className='block text-xs opacity-80'; quote.textContent='“'+r.quote+'”'+(r.source?' ('+r.source+')':''); text.append(quote) }
     badge.className = `shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm ${color}`
     badge.children[0].textContent = icon
     badge.children[1].textContent = r.status[0].toUpperCase() + r.status.slice(1)
     return li
   }))
   if (count) count.textContent = `${result?.requirements.length ?? 0} items`
+  $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
+  $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
   words()
   renderQuestions()
 }
@@ -115,6 +124,9 @@ async function run(path: 'analyze' | 'refine') {
   if (busy) return
   const source = path === 'refine' ? result!.original_request : request.value.trim() || (context && 'See the attached file.')
   if (!source) return fail(new Error('Enter a request or attach a file before generating a brief.'))
+  if(path==='refine' && (!answered().length || !confirm('Send these answers to the AI and regenerate your brief?'))) return
+  const nextApproved={...approved,...Object.fromEntries(answered())}
+  if(path==='refine' && Object.keys(nextApproved).length>20) return fail(new Error('Maximum 20 clarification answers per brief.'))
   if (path === 'analyze' && edited && !confirm('This will replace your edits. Continue?')) return
   busy = generate.disabled = true
   $('request-error-banner').hidden = true
@@ -126,21 +138,23 @@ async function run(path: 'analyze' | 'refine') {
     const chosen = Number({ short: 100, standard: 250, detailed: 500 }[$<HTMLSelectElement>('select-length').value] ?? 250)
     const data = await getBrief(path, {
       request: source,
-      attachment_context: context,
-      preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly: false },
-      ...(path === 'refine' && { answers: answered().map(([question, answer]) => ({ question, answer })), consent_to_update: true }),
+      attachment_context: path==='refine'?reviewedContext:context,
+      preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly },
+      ...(path === 'refine' && { answers: Object.entries(nextApproved).map(([question, answer]) => ({ question, answer })), consent_to_update: true }),
     })
     const lost = path === 'refine' && result!.requirements.some((r) => r.status === 'confirmed' &&
       !data.requirements.some((n) => n.status === 'confirmed' && n.description === r.description))
     if (!(lost || (path === 'refine' && edited)) || confirm(`Replace your current brief with this?\n\n${data.brief}`)) {
+      rememberUndo()
       result = data
+      if(path==='refine') { approved=nextApproved; answers={} } else { approved={}; reviewedContext=context }
       edited = false
       version++
       if (path === 'analyze') { answers = {}; popup = true }
       renderResult()
       renderPopup()
     }
-    say(result?.questions.length ? 'A few loose ends. My pencil is ready!' : "That's looking brief-ready. Coffee break?")
+    say((friendly && result?.mascot_message) || (result?.questions.length ? 'A few loose ends. My pencil is ready!' : "That's looking brief-ready. Coffee break?"))
   } catch (e) {
     fail(e)
     say('')
@@ -176,7 +190,9 @@ editor.oninput = () => { edited = true; words() }
 
 $('btn-clear').onclick = () => {
   if (busy) return
-  request.value = context = file.value = ''
+  rememberUndo()
+  request.value = context = file.value = reviewedContext = ''
+  approved={}
   result = null
   answers = {}
   edited = popup = false
@@ -227,7 +243,7 @@ $('btn-voice').onclick = async () => {
       label.textContent = 'Voice typing'
       try {
         const text = await transcribe(new Blob(chunks, { type: rec.mimeType }))
-        request.value = `${request.value} ${text}`.trim()
+        if(confirm('Use this transcript?\n\n'+text)) request.value = `${request.value} ${text}`.trim().slice(0,12000)
       } catch (e) { fail(e) }
     }
     rec.start()
@@ -257,3 +273,56 @@ $('friendly-assistant-bar').querySelector('svg')!.parentElement!.replaceWith(
     className: 'w-14 h-14 object-contain shrink-0 rounded bg-white',
   }),
 )
+
+$('account-label').textContent='Signed in as '+user.email
+$('btn-signout').onclick=async()=>{if(busy)return;await signOut();location.replace('/auth.html')}
+$('btn-theme').onclick=()=>{const dark=document.documentElement.classList.toggle('dark');$('btn-theme').textContent=dark?'Light mode':'Dark mode'}
+$('btn-humanize').onclick=async()=>{
+  if(busy||!editor.innerText.trim())return
+  busy=generate.disabled=true;labelButton()
+  const before=editor.innerText
+  try{const data=await rewrite(before,'humanize')
+    if(editor.innerText===before&&confirm('Use this rewritten brief?\n\n'+data.text)){rememberUndo();editor.textContent=data.text;edited=true;words()}
+  }catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
+}
+$('btn-undo').onclick=()=>{if(busy||!previous)return;const old=previous;previous=null;result=old.result;approved=old.approved;context=reviewedContext=old.context;answers={};popup=false;version++;renderResult();editor.textContent=old.text;request.value=result?.original_request??'';edited=true;words();renderPopup()}
+$('btn-export').onclick=()=>{
+  if(!editor.innerText.trim())return
+  const text=editor.innerText+'\n\nChecklist:\n'+(result?.checklist??[]).map(t=>'- '+t).join('\n')+'\n\nOpen questions:\n'+(result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n')
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
+  const a=document.createElement('a');a.href=url;a.download='briefready.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+$('btn-copy-questions').onclick=async()=>{try{await navigator.clipboard.writeText((result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n'))}catch(e){fail(e)}}
+const dialog=$<HTMLDialogElement>('history-dialog')
+$('btn-close-history').onclick=()=>dialog.close()
+async function showHistory(){
+  const items=$('history-items');items.textContent='Loading…'
+  if(!dialog.open)dialog.showModal()
+  try{
+    const rows=await historyRequest('GET','?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50')
+    items.replaceChildren()
+    if(!rows.length)items.textContent='No saved briefs yet.'
+    for(const item of rows){
+      const div=document.createElement('div');div.className='border rounded p-2 flex flex-wrap gap-2 items-center'
+      const title=document.createElement('span');title.className='flex-1 break-words';title.textContent=item.original_request.slice(0,100)
+      const open=document.createElement('button');open.textContent='Open'
+      open.onclick=()=>{if(busy||!confirm('Open this saved brief and replace the current workspace?'))return
+        const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
+        rememberUndo();result=review.result??null;approved=review.approved??{};context=reviewedContext=review.context??'';answers={};popup=false;version++
+        request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup();dialog.close()}
+      const del=document.createElement('button');del.textContent='Delete'
+      del.onclick=async()=>{if(!confirm('Permanently delete this saved brief?'))return;try{await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id));await showHistory()}catch(e){fail(e)}}
+      div.append(title,open,del);items.append(div)
+    }
+  }catch(e){items.textContent=e instanceof Error?e.message:'Could not load history.'}
+}
+$('btn-history').onclick=()=>{if(!busy)void showHistory()}
+$('btn-save').onclick=async()=>{
+  if(busy||!result||!editor.innerText.trim())return
+  if(!confirm('Save this request, brief and approved context to your private history?'))return
+  busy=generate.disabled=true;labelButton()
+  try{const rows=await historyRequest('POST','',{original_request:result.original_request,brief:editor.innerText,review:{result,approved,context:reviewedContext}})
+    if(!rows.length)throw new Error('Save could not be confirmed.')
+    alert('Brief saved.')}catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
+}
+document.body.style.visibility='visible'

@@ -1,0 +1,27 @@
+name: Frontend build
+on:
+  push:
+    branches: [main, 'integration/**']
+    paths: ['frontend/**', '.github/workflows/frontend-ci.yml']
+  pull_request:
+    paths: ['frontend/**', '.github/workflows/frontend-ci.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_API_BASE_URL: https://briefready-api-eta.vercel.app
+          VITE_SUPABASE_URL: https://uzyagtiblwigcgkjcsdp.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_MSoq2_CtO1YZajPn9ZxrJA_YyJLEApf

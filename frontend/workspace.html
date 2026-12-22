@@ -161,8 +161,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
     [hidden] { display: none !important; }
   </style>
-</head>
-<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style></head>
+<body style="visibility:hidden" class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
   <!-- Application Header -->
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant shadow-[0_1px_2px_rgba(37,43,41,0.03)]">
@@ -192,7 +192,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
   </header>
 
-  <!-- Optional Friendly Mode Assistant Bar (Hidden by default in Professional Mode) -->
+  <div class="mx-auto max-w-[1360px] w-full px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
+<span id="account-label" class="mr-auto"></span>
+<button id="btn-history" type="button" class="border rounded px-3 py-2">History</button>
+<button id="btn-save" type="button" class="border rounded px-3 py-2">Save brief</button>
+<button id="btn-theme" type="button" class="border rounded px-3 py-2">Dark mode</button>
+<button id="btn-signout" type="button" class="border rounded px-3 py-2">Sign out</button></div>
+<dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto bg-white text-slate-900"><div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div><div id="history-items" class="space-y-2 mt-3"></div></dialog>
+<p class="mx-auto max-w-[1360px] px-4 text-xs">AI inputs are processed by our cloud provider. Avoid confidential or sensitive information. Review all AI output.</p>
+<!-- Optional Friendly Mode Assistant Bar (Hidden by default in Professional Mode) -->
   <div id="friendly-assistant-bar" hidden class="bg-light-secondary-container/60 border-b border-light-outline-variant transition-opacity duration-surface-enter ease-surface-enter">
     <div class="max-w-[1360px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
       <div class="flex items-center gap-gutter-md">
@@ -346,7 +354,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
           </div>
 
-          <!-- Requirements List -->
+          <div class="p-gutter-lg flex flex-wrap gap-2 text-sm"><button id="btn-humanize" class="border rounded px-3 py-2">Humanize</button><button id="btn-undo" class="border rounded px-3 py-2">Undo</button><button id="btn-export" class="border rounded px-3 py-2">Export TXT</button><button id="btn-copy-questions" class="border rounded px-3 py-2">Copy questions</button></div>
+<div class="p-gutter-lg"><h3 class="font-semibold">Deliverables checklist</h3><ul id="deliverables" class="list-disc pl-5 text-sm"></ul><p id="length-warning" class="text-sm" role="status"></p></div>
+<!-- Requirements List -->
           <div class="p-gutter-lg bg-light-surface-container-low/40">
             <div class="flex items-center justify-between mb-gutter-sm">
               <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Requirements</h3>

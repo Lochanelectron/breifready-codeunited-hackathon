@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@config "../tailwind-workspace.cjs";
+@source "../workspace.html";
+@source "./";
+[hidden]{display:none!important}

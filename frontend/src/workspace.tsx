@@ -187,6 +187,12 @@ $('btn-answer-questions').onclick = () => {
   renderPopup()
 }
 editor.oninput = () => { edited = true; words() }
+editor.addEventListener('paste',event=>{
+  event.preventDefault()
+  const text=event.clipboardData?.getData('text/plain')??''
+  document.execCommand('insertText',false,text)
+})
+editor.addEventListener('drop',event=>event.preventDefault())
 
 $('btn-clear').onclick = () => {
   if (busy) return

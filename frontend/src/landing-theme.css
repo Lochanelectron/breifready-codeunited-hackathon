@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@config "../tailwind-landing.cjs";
+@source "../landing.html";
+@source "./";
+[hidden]{display:none!important}

@@ -5,9 +5,9 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 bearer = HTTPBearer(auto_error=False)
 
-async def require_google_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+async def require_email_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
     if not credentials:
-        raise HTTPException(401, "Continue with Google first")
+        raise HTTPException(401, "Sign in with your email first")
     url = os.getenv("SUPABASE_URL", "").rstrip("/")
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
     if not url or not key:
@@ -23,7 +23,7 @@ async def require_google_user(credentials: HTTPAuthorizationCredentials | None =
     except (httpx.HTTPError, ValueError):
         raise HTTPException(503, "Authentication service unavailable") from None
     if not isinstance(user, dict) or not user.get("id") or user.get("is_anonymous"):
-        raise HTTPException(403, "Google sign-in required")
-    if (user.get("app_metadata") or {}).get("provider") != "google":
-        raise HTTPException(403, "Google sign-in required")
+        raise HTTPException(403, "Verified email sign-in required")
+    if (user.get("app_metadata") or {}).get("provider") != "email" or not user.get("email") or not user.get("email_confirmed_at"):
+        raise HTTPException(403, "Verified email sign-in required")
     return user["id"]

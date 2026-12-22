@@ -5,15 +5,15 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from .open_audio import transcribe_wav, synthesize
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, Depends
-from .auth import require_google_user
+from .auth import require_email_user
 from .budget import reserve_ai_slot
 from .model import complete
 
 router = APIRouter()
 MAX_AUDIO_BYTES = 3 * 1024 * 1024
 
-@router.post("/api/v1/speech/transcribe", dependencies=[Depends(require_google_user)])
-async def transcribe(file: UploadFile = File(...), consent: bool = Form(False), user_id: str = Depends(require_google_user)):
+@router.post("/api/v1/speech/transcribe", dependencies=[Depends(require_email_user)])
+async def transcribe(file: UploadFile = File(...), consent: bool = Form(False), user_id: str = Depends(require_email_user)):
     try:
         if not consent:
             raise HTTPException(400,"Approve sending the recording for transcription first")
@@ -42,8 +42,8 @@ async def transcribe(file: UploadFile = File(...), consent: bool = Form(False), 
 class ReadAloudRequest(BaseModel):
     text: str = Field(min_length=1,max_length=4000)
 
-@router.post("/api/v1/speech/read-aloud", dependencies=[Depends(require_google_user)])
-async def read_aloud(data: ReadAloudRequest, user_id: str = Depends(require_google_user)):
+@router.post("/api/v1/speech/read-aloud", dependencies=[Depends(require_email_user)])
+async def read_aloud(data: ReadAloudRequest, user_id: str = Depends(require_email_user)):
     if os.getenv("AI_PROVIDER","gemini") != "open":
         raise HTTPException(503,"Use browser read-aloud in hosted mode")
     await reserve_ai_slot(user_id)

@@ -3,10 +3,10 @@
 The Round 1 proposal listed React/TypeScript/Tailwind, Python/FastAPI/Pydantic,
 OLMo 2 Instruct/llama.cpp, SmolVLM/pypdf/python-docx, Vosk/eSpeak NG, and
 Git/Podman/pytest/Playwright. Preserve functionality and disclose deviations.
-The public hosted profile is Gemini + Google OAuth, not a claim of open-source
+The public hosted profile is Gemini + Supabase email auth, not a claim of open-source
 inference. The alternate open profile is actual adapter code, but its models
 have not been downloaded, run, or benchmarked and no free GPU host is secured.
-Google sign-in stays mandatory in both profiles. Never ask visitors for keys.
+Verified email sign-in stays mandatory in both profiles. Never ask visitors for keys.
 Only a deployment administrator selects the profile; no automatic fallback.
 
 | Proposed component | Hosted profile | Open profile |
@@ -60,6 +60,6 @@ Hobby is not a suitable host for the model weights. Benchmark CPU latency and
 memory with quantized models before switching; configure Qwen non-thinking
 mode on the tested llama.cpp release for JSON extraction. Do not load all
 models concurrently without memory and throughput measurement. SmolVLM,
-Vosk/eSpeak remain the optional open profile. All users sign in only with Google.
+Vosk/eSpeak remain the optional open profile. All users sign in with verified email.
 Existing Gemini configuration remains unchanged until a viable cloud host is
 available; do not buy compute or silently change provider.

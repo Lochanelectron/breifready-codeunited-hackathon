@@ -1,6 +1,6 @@
 # BriefReady backend
-FastAPI + Supabase Google OAuth + server-owned Gemini free-tier key.
-Users sign in only; never enter credentials other than normal Google OAuth.
+FastAPI + Supabase verified email/password auth + server-owned Gemini free-tier key.
+Users sign in with email/password only; no personal AI keys.
 Use Python 3.12 and requirements.txt. See DEPLOYMENT.md and FRONTEND.md.
 No local models, no shared key in GitHub, no paid fallback. Shared quota is limited.
 Gemini is proprietary; project source may be open-source. Free-tier inputs may be

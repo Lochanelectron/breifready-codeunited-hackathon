@@ -39,3 +39,5 @@ and SQL added; verify migration/permissions and configure server-only secrets
 and caps before deployment. No modifications to frontend/workspace.
 
 Qwen3.5 2B, Qwen2.5 1.5B and SmolLM2 1.7B are cloud open-profile candidates with adapter routing and mock tests. No real model hosting or performance claim yet.
+
+Latest decision supersedes Google-only auth: mandatory Supabase verified email/password login; no Google OAuth credentials or user AI keys. Email delivery, signup and frontend integration remain pending.

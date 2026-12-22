@@ -1,0 +1,31 @@
+name: Live authenticated AI test
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Synthetic test suite (consumes up to two AI requests)
+        type: choice
+        options: [text, vision]
+        default: text
+permissions:
+  contents: read
+concurrency:
+  group: briefready-live-ai-test
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: briefready-live-test
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run authenticated synthetic checks
+        env:
+          BRIEFREADY_TEST_EMAIL: ${{ secrets.BRIEFREADY_TEST_EMAIL }}
+          BRIEFREADY_TEST_PASSWORD: ${{ secrets.BRIEFREADY_TEST_PASSWORD }}
+          BRIEFREADY_TEST_SUITE: ${{ inputs.suite }}
+        run: python backend/evaluation/live_smoke.py

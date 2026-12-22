@@ -76,4 +76,4 @@ request, mark the conflict unclear and ask for confirmation. Output JSON only.""
     try:
         return ModelReview.model_validate_json(result.removeprefix("```json").removeprefix("```").removesuffix("```").strip())
     except ValidationError:
-        raise HTTPException(502, "Model returned an invalid requirement review. Try again.")
+        raise HTTPException(502, {"code":"model_invalid_response","message":"The AI returned a response that failed validation. Please try again."})

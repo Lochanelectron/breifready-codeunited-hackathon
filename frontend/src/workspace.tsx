@@ -281,7 +281,7 @@ $('friendly-assistant-bar').querySelector('svg')!.parentElement!.replaceWith(
   }),
 )
 
-$('account-label').textContent=guest?'Guest trial · Text only · No saved history':'Signed in as '+user?.email
+$('account-label').textContent=guest?'Guest trial · 5 AI requests/day per network · Text only':'Signed in as '+user?.email
 $('btn-signout').onclick=async()=>{if(busy)return;if(!guest)await signOut();location.replace('/auth.html')}
 if(guest){
   $('btn-signout').textContent='Sign in / Create account'

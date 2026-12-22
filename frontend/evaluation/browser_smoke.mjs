@@ -78,7 +78,7 @@ try{
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('briefready.session.v1')),null)
  console.log('Verified email confirmation screen passed')
  await page.goto(origin+'/workspace.html?guest=1')
- await page.getByText('Guest trial · Text only · No saved history').waitFor()
+ await page.getByText('Guest trial · 5 AI requests/day per network · Text only').waitFor()
  assert.equal(await page.locator('#btn-save').isDisabled(),true)
  assert.equal(await page.locator('#btn-history').isDisabled(),true)
  assert.equal(await page.locator('#btn-attach').isDisabled(),true)

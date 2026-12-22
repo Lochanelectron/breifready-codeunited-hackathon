@@ -23,7 +23,7 @@ def headers():
 
 def check_response(r):
     if r.status_code == 429:
-        raise HTTPException(429, "Shared free AI quota or capacity reached. Try again later.")
+        raise HTTPException(429, {"code":"provider_rate_limit","message":"The AI provider has reached its shared free-tier capacity. Your personal quota may still be available. Try again later."})
     r.raise_for_status()
 
 async def groq_complete(system, user, *, schema=None, vision_image=None, audio=None):
@@ -57,7 +57,7 @@ async def groq_complete(system, user, *, schema=None, vision_image=None, audio=N
                 check_response(r)
                 choice = r.json()["choices"][0]
                 if choice.get("finish_reason") != "stop":
-                    raise HTTPException(502,"AI response incomplete. Try a shorter request.")
+                    raise HTTPException(502,{"code":"model_incomplete","message":"The AI returned an incomplete response. Try a shorter request."})
                 result = choice["message"]["content"]
         if not isinstance(result,str) or not result.strip():
             raise ValueError("Empty AI result")

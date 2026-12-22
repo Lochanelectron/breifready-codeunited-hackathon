@@ -42,7 +42,11 @@ async function send(path: string, init: RequestInit, guest=false) {
   }).catch(() => { throw new Error('Could not reach the server. Try again.') })
   if (!res.ok) {
     const data = await res.json().catch(() => null)
-    throw new Error(typeof data?.detail === 'string' ? data.detail : `Request failed (${res.status}).`)
+    const detail=data?.detail
+    if(typeof detail?.message==='string')throw new Error(detail.message)
+    if(typeof detail==='string')throw new Error(detail)
+    if(res.status===422)throw new Error('Please check the request and field lengths.')
+    throw new Error(`Request failed (${res.status}).`)
   }
   return res.json()
 }

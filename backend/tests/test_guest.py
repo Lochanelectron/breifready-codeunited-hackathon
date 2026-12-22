@@ -6,22 +6,25 @@ from app import main
 @pytest.fixture
 def guest(monkeypatch):
     monkeypatch.setenv("GUEST_TEXT_ENABLED","true")
+    monkeypatch.setenv("SUPABASE_SERVER_SECRET","sb_secret_test")
     calls=[]
-    async def reserve(user_id, *, max_user_daily=None):
-        calls.append((user_id,max_user_daily))
+    async def reserve(user_id, *, guest=False):
+        calls.append((user_id,guest))
     async def generate(data):
         return {"original_request":data.request,"brief":"Synthetic",
                 "requirements":[],"checklist":[],"questions":[],"word_count":1,
                 "exceeds_word_limit":False}
     monkeypatch.setattr(main,"reserve_ai_slot",reserve)
     monkeypatch.setattr(main,"generate",generate)
-    return TestClient(main.app),calls
+    return TestClient(main.app,headers={'x-vercel-forwarded-for':'203.0.113.1'}),calls
 
-def test_guest_uses_fixed_shared_budget(guest):
+def test_guest_uses_per_ip_budget(guest):
     c,calls=guest
     assert c.post("/api/v1/guest/analyze",json={"request":"Build a site"}).status_code==200
     assert c.post("/api/v1/guest/refine",json={"request":"Build a site","answers":[{"question":"Deadline?","answer":"January"}],"consent_to_update":True}).status_code==200
-    assert calls==[(main.GUEST_BUDGET_ID,5)]*2
+    assert len(calls)==2 and calls[0]==calls[1] and calls[0][0].startswith('guest:') and calls[0][1] is True
+    assert c.post('/api/v1/guest/analyze',json={'request':'Build a site'},headers={'x-vercel-forwarded-for':'203.0.113.2'}).status_code==200
+    assert calls[-1][0]!=calls[0][0]
 
 def test_guest_restrictions(guest):
     c,calls=guest

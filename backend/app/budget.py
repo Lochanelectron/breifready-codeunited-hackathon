@@ -33,3 +33,23 @@ async def reserve_ai_slot(user_id: str) -> None:
             raise ValueError("Invalid reservation response")
     except (httpx.HTTPError, ValueError):
         raise HTTPException(503, "AI usage protection unavailable") from None
+
+
+async def probe_budget_connection() -> bool:
+    """Check the service-only RPC without reserving any quota or storing a user."""
+    url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    secret = os.getenv("SUPABASE_SERVER_SECRET", "")
+    if not url or not secret:
+        return False
+    headers = {"apikey": secret}
+    if not secret.startswith("sb_secret_"):
+        headers["Authorization"] = "Bearer " + secret
+    try:
+        async with httpx.AsyncClient(timeout=10, follow_redirects=False) as client:
+            response = await client.post(url+"/rest/v1/rpc/reserve_briefready_ai",
+                headers=headers,json={"p_user":None,"p_day_limit":1,
+                                      "p_user_limit":1,"p_minute_limit":1})
+        # The SQL function rejects a null user before locking or writing counters.
+        return response.status_code == 200 and response.json() is False
+    except (httpx.HTTPError, ValueError):
+        return False

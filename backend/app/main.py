@@ -14,7 +14,7 @@ from .engine import generate
 from .model import complete, MODEL
 from .open_inference import select_model
 from .auth import require_email_user
-from .budget import reserve_ai_slot
+from .budget import reserve_ai_slot, probe_budget_connection
 
 from .speech import router as speech_router
 
@@ -37,10 +37,19 @@ async def health():
     return {"status":"ok","provider":provider,
             "model":os.getenv(review_prefix+"_MODEL",review_name) if is_open else MODEL,
             "authentication_required":True,
+            "auth_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_PUBLISHABLE_KEY")),
+            "usage_budget_configured":bool(os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVER_SECRET")),
+            "text_ai_configured":bool(os.getenv(review_prefix+"_URL")) if is_open else
+                provider == "gemini" and bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true",
             "vision_configured":bool(os.getenv("SMOLVLM_URL")) if is_open else
                 bool(os.getenv("GEMINI_API_KEY")) and os.getenv("GEMINI_FREE_PLAN_CONFIRMED")=="true",
             "speech_format":"pcm-wav-16khz-mono" if is_open else "browser-audio",
             "read_aloud":"espeak-ng" if is_open else "browser"}
+
+@app.get("/api/v1/session")
+async def session_status(user_id: str = Depends(require_email_user)):
+    # Does not echo user data, tokens, config secrets or consume inference quota.
+    return {"authenticated":True, "usage_budget_connected":await probe_budget_connection()}
 
 @app.post("/api/v1/briefs/analyze", dependencies=[Depends(require_email_user)], response_model=BriefResponse)
 async def analyze(data: AnalyzeRequest, user_id: str = Depends(require_email_user)):

@@ -21,3 +21,5 @@ trial credits. Keep llama.cpp services private or behind authenticated HTTPS.
 Benchmark one model at a time before attempting concurrent serving.
 No user API keys or local model downloads. The hosted API remains fail-closed
 until admin credentials and inference are configured.
+
+Production configuration: Supabase URL, publishable key and sensitive server secret were added and redeployed. Health returned 200; live authenticated RPC access remains unverified. GET /api/v1/session is the non-consuming integration check after a verified email login. It calls the service-only quota RPC with a null user, which returns false before updating counters. No token or secret is returned. Model hosting and SMTP still require operator setup.

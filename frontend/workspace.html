@@ -22,12 +22,12 @@
     }
     [hidden] { display: none !important; }
   </style>
-<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style><link rel="stylesheet" href="/src/workspace-theme.css"></head>
+<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style><link rel="stylesheet" href="/src/workspace-theme.css"><link rel="stylesheet" href="/src/season.css"></head>
 <body style="visibility:hidden" class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
   <!-- Application Header -->
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant shadow-[0_1px_2px_rgba(37,43,41,0.03)]">
-    <div class="max-w-[1360px] mx-auto px-gutter-lg sm:px-gutter-xl h-14 flex items-center justify-between gap-gutter-md">
+    <div class="max-w-[1740px] mx-auto px-gutter-lg sm:px-gutter-xl h-14 flex items-center justify-between gap-gutter-md">
       <!-- Brand Logo & Wordmark -->
       <div class="flex items-center gap-gutter-md">
         <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" class="shrink-0">
@@ -53,17 +53,17 @@
     </div>
   </header>
 
-  <div class="mx-auto max-w-[1360px] w-full px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
+  <div class="mx-auto max-w-[1740px] w-full px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
 <span id="account-label" class="mr-auto"></span>
 <button id="btn-history" type="button" class="border rounded px-3 py-2">History</button>
 <button id="btn-save" type="button" class="border rounded px-3 py-2">Save brief</button>
 <button id="btn-theme" type="button" class="border rounded px-3 py-2">Dark mode</button>
 <button id="btn-signout" type="button" class="border rounded px-3 py-2">Sign out</button></div>
 <dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto bg-white text-slate-900"><div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div><div id="history-items" class="space-y-2 mt-3"></div></dialog>
-<p class="mx-auto max-w-[1360px] px-4 text-xs">AI inputs are processed by our cloud provider. Avoid confidential or sensitive information. Review all AI output.</p>
+<p class="mx-auto max-w-[1740px] px-4 text-xs">AI inputs are processed by our cloud provider. Avoid confidential or sensitive information. Review all AI output.</p>
 <!-- Optional Friendly Mode Assistant Bar (Hidden by default in Professional Mode) -->
   <div id="friendly-assistant-bar" hidden class="bg-light-secondary-container/60 border-b border-light-outline-variant transition-opacity duration-surface-enter ease-surface-enter">
-    <div class="max-w-[1360px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
+    <div class="max-w-[1740px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-sm flex items-center justify-between gap-gutter-md">
       <div class="flex items-center gap-gutter-md">
         <!-- Small personified office-assistant mascot (crisp, non-cartoonish) -->
         <div class="w-8 h-8 rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center shrink-0">
@@ -74,7 +74,7 @@
             <path d="M7.5 12.5C8.3 13.3 11.7 13.3 12.5 12.5" stroke="#DCE9DE" stroke-width="1.5" stroke-linecap="round"></path>
           </svg>
         </div>
-        <p id="friendly-comment" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
+        <p role="status" aria-live="polite" id="friendly-comment" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface">
           Ready to help. Paste rough notes on the left and I&#39;ll organize the technical brief and flag any open gaps.
         </p>
       </div>
@@ -83,8 +83,18 @@
   </div>
 
   <!-- Main Two-Panel Workspace -->
-  <main class="flex-1 w-full max-w-[1360px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-lg sm:py-gutter-xl flex flex-col">
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
+  <main class="flex-1 w-full max-w-[1740px] mx-auto px-gutter-lg sm:px-gutter-xl py-gutter-lg sm:py-gutter-xl flex flex-col">
+    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
+      <aside id="brief-sidebar" class="season-card p-4">
+        <div class="season-label">WORKSPACE</div>
+        <button id="btn-new-brief" class="season-primary w-full rounded py-2 mt-2">+ New brief</button>
+        <div class="sidebar-heading"><h2>Saved briefs</h2><span id="sidebar-count">0</span></div>
+        <div id="sidebar-items" class="space-y-2" aria-live="polite">Loading…</div>
+        <button id="sidebar-refresh" class="season-secondary w-full rounded py-2 mt-3">Refresh history</button>
+        <div class="season-divider"></div>
+        <div class="season-label">CURRENT REVIEW</div><p id="review-summary" class="text-sm mt-2">Start a brief to see its status.</p>
+        <div class="season-divider"></div><div class="season-label">CHRISTMAS EDITION</div><p class="text-sm mt-2">Clearer plans. A little festive cheer.</p>
+      </aside>
 
       <!-- LEFT PANEL: Original request -->
       <section id="request-panel" aria-labelledby="panel-request-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col">

@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { getUser, signOut, historyRequest } from './auth'
+import { getUser, signOut, historyRequest, type HistoryRow } from './auth'
 import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
 import type { Tone } from './BriefToolbar'
 import mascot from './assets/mascot.png'
@@ -38,9 +38,16 @@ const rememberUndo = () => { previous={result,text:editor.innerText,approved:{..
 const root = createRoot(document.body.appendChild(document.createElement('div')))
 
 const say = (text: string) => { $('friendly-comment').textContent = text }
+function coach(){
+  if(!result){say('Ready when you are. Start with a goal, a deliverable and any constraints you already know.');return}
+  const high=result.questions.filter(q=>q.priority==='high').length
+  const confirmed=result.requirements.filter(r=>r.status==='confirmed').length
+  say(confirmed+' confirmed · '+result.questions.length+' open. '+(high?'Start with the '+high+' high-priority question(s). ':result.questions.length?'Answer what you know; skip the rest. ':'Review the quotes, then save or export. ')+'No guessing needed.')
+}
 const fail = (e: unknown) => {
   $('request-error-text').textContent = e instanceof Error ? e.message : 'Something went wrong.'
   $('request-error-banner').hidden = false
+  if(friendly)say('Your current brief is safe. Read the message beside the request before retrying.')
 }
 const words = () => {
   const n = editor.innerText.match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*/gu)?.length ?? 0
@@ -114,6 +121,11 @@ function renderResult() {
     badge.children[1].textContent = r.status[0].toUpperCase() + r.status.slice(1)
     return li
   }))
+  const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
+  const u=result?.requirements.filter(r=>r.status==='unclear').length??0
+  const m=result?.requirements.filter(r=>r.status==='missing').length??0
+  $('review-summary').textContent=result?c+' confirmed · '+u+' unclear · '+m+' missing':'Start a brief to see its status.'
+  if(friendly)coach()
   if (count) count.textContent = `${result?.requirements.length ?? 0} items`
   $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
   $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
@@ -155,10 +167,10 @@ async function run(path: 'analyze' | 'refine') {
       renderResult()
       renderPopup()
     }
-    say((friendly && result?.mascot_message) || (result?.questions.length ? 'A few loose ends. My pencil is ready!' : "That's looking brief-ready. Coffee break?"))
+    if(friendly)coach()
   } catch (e) {
     fail(e)
-    say('')
+    // Keep the helpful error coaching message visible.
   } finally {
     busy = generate.disabled = false
     $('generate-spinner').hidden = true
@@ -178,6 +190,7 @@ toggle.onclick = () => {
   thumb.toggle('translate-x-4', friendly)
   thumb.toggle('bg-light-on-primary', friendly)
   $('friendly-assistant-bar').hidden = !friendly
+  if(friendly)coach()
   renderPopup()
 }
 
@@ -272,7 +285,7 @@ $('btn-copy').onclick = async () => {
 
 request.value = ''
 renderResult()
-say('Tell me the idea. I have coffee.')
+coach()
 $('friendly-assistant-bar').querySelector('svg')!.parentElement!.replaceWith(
   Object.assign(document.createElement('img'), {
     src: mascot,
@@ -308,6 +321,32 @@ $('btn-export').onclick=()=>{
 }
 $('btn-copy-questions').onclick=async()=>{try{await navigator.clipboard.writeText((result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n'))}catch(e){fail(e)}}
 const dialog=$<HTMLDialogElement>('history-dialog')
+function openSaved(item:HistoryRow){
+  if(busy||!confirm('Open this saved brief and replace the current workspace?'))return
+  const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
+  rememberUndo();result=review.result??null;approved=review.approved??{};context=reviewedContext=review.context??'';answers={};popup=false;version++
+  request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup()
+  if(dialog.open)dialog.close()
+}
+async function refreshSidebar(){
+  const box=$('sidebar-items')
+  if(guest){box.textContent='Sign in to save and reopen briefs.';$<HTMLButtonElement>('sidebar-refresh').disabled=true;return}
+  try{
+    const rows=await historyRequest('GET','?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50')
+    $('sidebar-count').textContent=String(rows.length)
+    box.replaceChildren()
+    if(!rows.length)box.textContent='No saved briefs yet.'
+    for(const item of rows){
+      const entry=document.createElement('div');entry.className='sidebar-entry'
+      const open=document.createElement('button');open.type='button';open.textContent=item.original_request.slice(0,80);open.onclick=()=>openSaved(item)
+      const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
+      entry.append(open,date);box.append(entry)
+    }
+  }catch{box.textContent='History unavailable. Refresh to retry.'}
+}
+$('sidebar-refresh').onclick=()=>void refreshSidebar()
+$('btn-new-brief').onclick=()=>{if(!busy&&(!request.value.trim()||confirm('Start a new brief? Export or save your current work first if needed.'))){$('btn-clear').click();request.focus()}}
+
 $('btn-close-history').onclick=()=>dialog.close()
 async function showHistory(){
   const items=$('history-items');items.textContent='Loading…'
@@ -323,9 +362,9 @@ async function showHistory(){
       open.onclick=()=>{if(busy||!confirm('Open this saved brief and replace the current workspace?'))return
         const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
         rememberUndo();result=review.result??null;approved=review.approved??{};context=reviewedContext=review.context??'';answers={};popup=false;version++
-        request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup();dialog.close()}
+        request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup();if(dialog.open)dialog.close()}
       const del=document.createElement('button');del.textContent='Delete'
-      del.onclick=async()=>{if(!confirm('Permanently delete this saved brief?'))return;try{await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id));await showHistory()}catch(e){fail(e)}}
+      del.onclick=async()=>{if(!confirm('Permanently delete this saved brief?'))return;try{await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id));await showHistory();void refreshSidebar()}catch(e){fail(e)}}
       div.append(title,open,del);items.append(div)
     }
   }catch(e){items.textContent=e instanceof Error?e.message:'Could not load history.'}
@@ -337,6 +376,7 @@ $('btn-save').onclick=async()=>{
   busy=generate.disabled=true;labelButton()
   try{const rows=await historyRequest('POST','',{original_request:result.original_request,brief:editor.innerText,review:{result,approved,context:reviewedContext}})
     if(!rows.length)throw new Error('Save could not be confirmed.')
-    alert('Brief saved.')}catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
+    alert('Brief saved.');void refreshSidebar()}catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
 }
 document.body.style.visibility='visible'
+void refreshSidebar()

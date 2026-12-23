@@ -1,0 +1,31 @@
+/* A restrained Christmas edition, with no animation or loss of contrast. */
+:root{--season-ink:#26352d;--season-paper:#fffdf7;--season-cream:#f4f0e6;--season-green:#194a37;--season-line:#d5c8ac;--season-gold:#9a702b;--season-red:#8a323d;--season-muted:#55665b;--season-selected:#e1eddf;--season-shadow:#23433118}
+body{background-color:var(--season-cream)!important;color:var(--season-ink)}
+body>header{border-top:3px solid var(--season-red);border-bottom-color:var(--season-line);box-shadow:0 1px 0 #b38d4a40}
+body>header::after{content:"";display:block;height:2px;background:linear-gradient(90deg,var(--season-green) 0 43%,#b99953 43% 57%,var(--season-red) 57% 100%)}
+.season-card,.clarification-dialog,#history-dialog{background:var(--season-paper);color:var(--season-ink);border:1px solid var(--season-line);border-radius:9px;box-shadow:0 5px 20px var(--season-shadow)}
+.clarification-dialog{max-height:90dvh;overflow:auto}
+.clarification-dialog::backdrop,#history-dialog::backdrop{background:#182c24a0}
+.clarification-dialog input{background:var(--season-paper);color:var(--season-ink);border-color:var(--season-line)}
+.clarification-dialog input:focus,.season-primary:focus-visible,.season-secondary:focus-visible{outline:2px solid var(--season-gold);outline-offset:2px}
+.clarification-progress{appearance:none;border-radius:8px;overflow:hidden;background:var(--season-selected);accent-color:var(--season-green)}
+.clarification-progress::-webkit-progress-bar{background:var(--season-selected)}
+.clarification-progress::-webkit-progress-value{background:var(--season-green)}
+.clarification-progress::-moz-progress-bar{background:var(--season-green)}
+.season-primary,.choice-selected{background:var(--season-green)!important;border-color:var(--season-green)!important;color:#fff!important}
+.season-secondary{border:1px solid var(--season-line);color:var(--season-ink);background:var(--season-paper)}
+.season-label{color:var(--season-muted);font-size:11px;font-weight:700;letter-spacing:.10em}
+.season-divider{border-top:1px solid var(--season-line);margin:16px 0}
+.sidebar-heading{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px;font-size:13px;font-weight:600}
+.sidebar-entry{border:1px solid var(--season-line);border-radius:6px;padding:9px;display:flex;flex-direction:column;gap:6px}
+.sidebar-entry button{text-align:left;font-size:13px;overflow-wrap:anywhere}
+.sidebar-entry button:hover{text-decoration:underline}
+#sidebar-items{max-height:40vh;overflow:auto}
+#request-panel,#brief-panel{border-color:var(--season-line);background:var(--season-paper)}
+#request-panel>header,#brief-panel>header{border-top:2px solid var(--season-green);border-radius:8px 8px 0 0}
+#brief-panel>header{border-top-color:var(--season-red)}
+#friendly-assistant-bar{border-left:4px solid var(--season-gold)}
+#brief-sidebar{min-width:0}
+@media(min-width:1280px){#workspace-grid{grid-template-columns:220px minmax(0,1fr) minmax(0,1.3fr)}#brief-sidebar{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto}}
+@media(max-width:1279px){#brief-sidebar{grid-column:1/-1}#sidebar-items{max-height:150px}}
+html.dark{--season-ink:#e7ece6;--season-paper:#19241e;--season-cream:#101a15;--season-green:#255b45;--season-line:#46594a;--season-gold:#d6b26a;--season-red:#ad5965;--season-muted:#afc2b3;--season-selected:#304d3a;--season-shadow:#0003}

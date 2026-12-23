@@ -1,5 +1,6 @@
 from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question
 from .model import analyze_model
+from .deadlines import today, past_deadline
 
 # Fixed, context-only lines: never feed personal input into mascot copy.
 MASCOT = {
@@ -9,6 +10,7 @@ MASCOT = {
 }
 
 def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
+    reference = today()
     requirements = []
     for item in review.requirements:
         # Exact quote checking is necessary, not sufficient for semantic correctness.
@@ -22,6 +24,13 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
             })
         elif item.status == "unclear" and not item.question:
             item = item.model_copy(update={"question": "What exactly is meant by: " + item.quote + "?"})
+        past = past_deadline(item, data, reference)
+        if past:
+            item = item.model_copy(update={
+                "status": "unclear", "priority": "high", "field_type": "date",
+                "choices": [], "description": "The supplied project deadline is in the past: " + past.isoformat(),
+                "question": "The supplied deadline (" + past.isoformat() + ") is before today (" + reference.isoformat() + "). What is the intended deadline?"
+            })
         requirements.append(item)
     confirmed = [r for r in requirements if r.status == "confirmed"]
     unresolved = [r for r in requirements if r.status != "confirmed"]
@@ -54,7 +63,7 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
 
 async def generate(data: AnalyzeRequest) -> BriefResponse:
     review = await analyze_model({
-        "request": data.request, "attachment_context": data.attachment_context,
+        "current_date": today().isoformat(), "request": data.request, "attachment_context": data.attachment_context,
         "approved_answers": [a.model_dump() for a in data.answers],
         "context": data.preferences.context, "tone": data.preferences.tone,
         "word_target": data.preferences.word_limit,

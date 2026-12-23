@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import logging
 import httpx
 from fastapi import HTTPException
 
@@ -22,6 +23,23 @@ def headers():
     return {"Authorization": "Bearer " + key()}
 
 def check_response(r):
+    # Only allowlisted machine codes; never log raw provider messages, inputs, or keys.
+    if r.status_code >= 400:
+        code = "unclassified"
+        try:
+            candidate = r.json().get("error", {}).get("code")
+            if candidate in ("model_permission_blocked_org", "model_permission_blocked_project",
+                             "model_terms_required", "model_decommissioned", "model_not_found",
+                             "invalid_api_key", "blocked_api_access", "rate_limit_exceeded",
+                             "content_policy_violation", "permissions_error"):
+                code = candidate
+        except (ValueError, AttributeError, TypeError):
+            pass
+        logging.getLogger(__name__).warning("Groq request failed: status=%s code=%s", r.status_code, code)
+        if r.status_code == 403:
+            raise HTTPException(503, {"code":"provider_access_denied","message":"The AI provider denied access. This is not your personal quota. Contact the BriefReady team; retrying immediately may not help."})
+        if r.status_code == 401:
+            raise HTTPException(503, {"code":"provider_auth_failed","message":"The AI provider could not authenticate our service. Contact the BriefReady team."})
     if r.status_code == 429:
         raise HTTPException(429, {"code":"provider_rate_limit","message":"The AI provider has reached its shared free-tier capacity. Your personal quota may still be available. Try again later."})
     r.raise_for_status()

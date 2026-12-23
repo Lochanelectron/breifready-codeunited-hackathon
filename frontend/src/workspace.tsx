@@ -321,55 +321,82 @@ $('btn-export').onclick=()=>{
 }
 $('btn-copy-questions').onclick=async()=>{try{await navigator.clipboard.writeText((result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n'))}catch(e){fail(e)}}
 const dialog=$<HTMLDialogElement>('history-dialog')
+const sidebarStatus=$('sidebar-status')
+let historyLoading=false
+let historyDeleting=false
+const historyQuery='?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50'
+function historyNotice(text:string){sidebarStatus.textContent=text}
 function openSaved(item:HistoryRow){
-  if(busy||!confirm('Open this saved brief and replace the current workspace?'))return
+  if(busy){historyNotice('A brief is being processed. Try again when it finishes.');return}
+  if((request.value.trim()||editor.innerText.trim())&&!confirm('Open this saved brief and replace the current workspace?'))return
   const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
-  rememberUndo();result=review.result??null;approved=review.approved??{};context=reviewedContext=review.context??'';answers={};popup=false;version++
+  rememberUndo();result=review?.result??null;approved=review?.approved??{};context=reviewedContext=review?.context??'';answers={};popup=false;version++
   request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup()
+  $('attachment-pill').hidden=true
+  $('request-error-banner').hidden=true
   if(dialog.open)dialog.close()
+  historyNotice('Saved brief opened.')
+  request.focus({preventScroll:true})
+}
+async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
+  if(guest||historyDeleting||historyLoading){historyNotice('History is busy. Please try again.');return}
+  if(!confirm('Permanently delete this saved brief? Your current editor will not be cleared.'))return
+  historyDeleting=true;button.disabled=true;button.textContent='Deleting…'
+  historyNotice('Deleting saved brief…')
+  try{
+    const deleted=await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id))
+    if(!deleted.some(row=>row.id===item.id))throw new Error('The saved brief could not be confirmed as deleted. Refresh history and try again.')
+    await refreshSidebar()
+    if(dialog.open)await showHistory()
+    historyNotice('Saved brief deleted.')
+  }catch(e){
+    historyNotice(e instanceof Error?e.message:'Could not delete saved brief.')
+    if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
+  }finally{historyDeleting=false;button.disabled=false;button.textContent='Delete'}
+}
+function savedEntry(item:HistoryRow,sidebar:boolean){
+  const entry=document.createElement('div');entry.className=sidebar?'sidebar-entry':'border rounded p-3 space-y-2'
+  const title=document.createElement('div');title.className='saved-brief-title';title.textContent=item.original_request.slice(0,sidebar?80:100)
+  const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
+  const actions=document.createElement('div');actions.className='saved-brief-actions'
+  const open=document.createElement('button');open.type='button';open.className='season-secondary';open.textContent='Open';open.onclick=()=>openSaved(item)
+  const del=document.createElement('button');del.type='button';del.className='saved-brief-delete';del.textContent='Delete';del.onclick=()=>void deleteSaved(item,del)
+  actions.append(open,del);entry.append(title,date,actions);return entry
 }
 async function refreshSidebar(){
-  const box=$('sidebar-items')
-  if(guest){box.textContent='Sign in to save and reopen briefs.';$<HTMLButtonElement>('sidebar-refresh').disabled=true;return}
+  const box=$('sidebar-items'),refresh=$<HTMLButtonElement>('sidebar-refresh')
+  if(guest){box.textContent='Sign in to save and reopen briefs.';refresh.disabled=true;return}
+  if(historyLoading)return
+  historyLoading=true;refresh.disabled=true;refresh.textContent='Refreshing…';box.setAttribute('aria-busy','true')
+  historyNotice('Loading saved briefs…')
   try{
-    const rows=await historyRequest('GET','?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50')
+    const rows=await historyRequest('GET',historyQuery)
     $('sidebar-count').textContent=String(rows.length)
-    box.replaceChildren()
+    box.replaceChildren(...rows.map(item=>savedEntry(item,true)))
     if(!rows.length)box.textContent='No saved briefs yet.'
-    for(const item of rows){
-      const entry=document.createElement('div');entry.className='sidebar-entry'
-      const open=document.createElement('button');open.type='button';open.textContent=item.original_request.slice(0,80);open.onclick=()=>openSaved(item)
-      const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
-      entry.append(open,date);box.append(entry)
-    }
-  }catch{box.textContent='History unavailable. Refresh to retry.'}
+    historyNotice('History up to date.')
+  }catch(e){historyNotice(e instanceof Error?e.message:'History unavailable. Refresh to retry.')}
+  finally{historyLoading=false;refresh.disabled=false;refresh.textContent='Refresh history';box.removeAttribute('aria-busy')}
 }
 $('sidebar-refresh').onclick=()=>void refreshSidebar()
-$('btn-new-brief').onclick=()=>{if(!busy&&(!request.value.trim()||confirm('Start a new brief? Export or save your current work first if needed.'))){$('btn-clear').click();request.focus()}}
-
+$('btn-new-brief').onclick=()=>{
+  if(busy){historyNotice('A brief is being processed. Try again when it finishes.');return}
+  if((request.value.trim()||editor.innerText.trim())&&!confirm('Start a new brief? Export or save your current work first if needed.'))return
+  $('btn-clear').click()
+  historyNotice('New brief ready. Enter your request.')
+  request.focus()
+}
 $('btn-close-history').onclick=()=>dialog.close()
 async function showHistory(){
-  const items=$('history-items');items.textContent='Loading…'
+  const items=$('history-items');items.textContent='Loading…';$('history-status').textContent=''
   if(!dialog.open)dialog.showModal()
   try{
-    const rows=await historyRequest('GET','?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50')
-    items.replaceChildren()
+    const rows=await historyRequest('GET',historyQuery)
+    items.replaceChildren(...rows.map(item=>savedEntry(item,false)))
     if(!rows.length)items.textContent='No saved briefs yet.'
-    for(const item of rows){
-      const div=document.createElement('div');div.className='border rounded p-2 flex flex-wrap gap-2 items-center'
-      const title=document.createElement('span');title.className='flex-1 break-words';title.textContent=item.original_request.slice(0,100)
-      const open=document.createElement('button');open.textContent='Open'
-      open.onclick=()=>{if(busy||!confirm('Open this saved brief and replace the current workspace?'))return
-        const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
-        rememberUndo();result=review.result??null;approved=review.approved??{};context=reviewedContext=review.context??'';answers={};popup=false;version++
-        request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup();if(dialog.open)dialog.close()}
-      const del=document.createElement('button');del.textContent='Delete'
-      del.onclick=async()=>{if(!confirm('Permanently delete this saved brief?'))return;try{await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id));await showHistory();void refreshSidebar()}catch(e){fail(e)}}
-      div.append(title,open,del);items.append(div)
-    }
   }catch(e){items.textContent=e instanceof Error?e.message:'Could not load history.'}
 }
-$('btn-history').onclick=()=>{if(!busy)void showHistory()}
+$('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
 $('btn-save').onclick=async()=>{
   if(busy||!result||!editor.innerText.trim())return
   if(!confirm('Save this request, brief and approved context to your private history?'))return

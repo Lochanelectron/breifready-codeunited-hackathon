@@ -29,3 +29,13 @@ body>header::after{content:"";display:block;height:2px;background:linear-gradien
 @media(min-width:1280px){#workspace-grid{grid-template-columns:220px minmax(0,1fr) minmax(0,1.3fr)}#brief-sidebar{position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow:auto}}
 @media(max-width:1279px){#brief-sidebar{grid-column:1/-1}#sidebar-items{max-height:150px}}
 html.dark{--season-ink:#e7ece6;--season-paper:#19241e;--season-cream:#101a15;--season-green:#255b45;--season-line:#46594a;--season-gold:#d6b26a;--season-red:#ad5965;--season-muted:#afc2b3;--season-selected:#304d3a;--season-shadow:#0003}
+
+#brief-sidebar button,.saved-brief-actions button{cursor:pointer;touch-action:manipulation}
+#brief-sidebar button:disabled,.saved-brief-actions button:disabled{cursor:wait;opacity:.6}
+.saved-brief-title{font-size:13px;overflow-wrap:anywhere;font-weight:600}
+.saved-brief-actions{display:flex;gap:6px;flex-wrap:wrap}
+.saved-brief-actions button{flex:1 1 auto;border-radius:5px;padding:6px 8px;text-align:center;font-size:12px;min-height:32px}
+.saved-brief-delete{color:var(--season-red);border:1px solid var(--season-line);background:var(--season-paper)}
+.saved-brief-delete:hover{border-color:var(--season-red)}
+#brief-sidebar button:focus-visible,.saved-brief-actions button:focus-visible{outline:2px solid var(--season-gold);outline-offset:2px}
+#sidebar-status{color:var(--season-muted);min-height:1em;overflow-wrap:anywhere}

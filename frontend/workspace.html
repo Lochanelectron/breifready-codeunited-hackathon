@@ -59,7 +59,7 @@
 <button id="btn-save" type="button" class="border rounded px-3 py-2">Save brief</button>
 <button id="btn-theme" type="button" class="border rounded px-3 py-2">Dark mode</button>
 <button id="btn-signout" type="button" class="border rounded px-3 py-2">Sign out</button></div>
-<dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto bg-white text-slate-900"><div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div><div id="history-items" class="space-y-2 mt-3"></div></dialog>
+<dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto bg-white text-slate-900"><div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div><p id="history-status" role="status" aria-live="polite" class="text-sm"></p><div id="history-items" class="space-y-2 mt-3"></div></dialog>
 <p class="mx-auto max-w-none px-4 text-xs">AI inputs are processed by our cloud provider. Avoid confidential or sensitive information. Review all AI output.</p>
 <!-- Optional Friendly Mode Assistant Bar (Hidden by default in Professional Mode) -->
   <div id="friendly-assistant-bar" hidden class="bg-light-secondary-container/60 border-b border-light-outline-variant transition-opacity duration-surface-enter ease-surface-enter">
@@ -87,10 +87,10 @@
     <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
       <aside id="brief-sidebar" class="season-card p-3">
         <div class="season-label">WORKSPACE</div>
-        <button id="btn-new-brief" class="season-primary w-full rounded py-2 mt-2">+ New brief</button>
+        <button id="btn-new-brief" type="button" class="season-primary w-full rounded py-2 mt-2">+ New brief</button>
         <div class="sidebar-heading"><h2>Saved briefs</h2><span id="sidebar-count">0</span></div>
         <div id="sidebar-items" class="space-y-2" aria-live="polite">Loading…</div>
-        <button id="sidebar-refresh" class="season-secondary w-full rounded py-2 mt-3">Refresh history</button>
+        <button id="sidebar-refresh" type="button" class="season-secondary w-full rounded py-2 mt-3">Refresh history</button><p id="sidebar-status" role="status" aria-live="polite" class="text-xs mt-2"></p>
         <div class="season-divider"></div>
         <div class="season-label">CURRENT REVIEW</div><p id="review-summary" class="text-sm mt-2">Start a brief to see its status.</p>
         <div class="season-divider"></div><div class="season-label">CHRISTMAS EDITION</div><p class="text-sm mt-2">Clearer plans. A little festive cheer.</p>

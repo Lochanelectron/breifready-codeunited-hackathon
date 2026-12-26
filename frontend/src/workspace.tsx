@@ -22,6 +22,24 @@ const count = list.previousElementSibling?.querySelector('span:last-child')
 const questionBox = $('clarification-panel').querySelector<HTMLElement>('.space-y-gutter-sm')!
 const card = questionBox.firstElementChild!.cloneNode(true) as HTMLElement
 
+type SavedReview = {
+  result?: BriefResponse
+  approved?: Record<string,string>
+  context?: string
+  pinned?: boolean
+  pinned_at?: string | null
+}
+
+type UndoSnapshot = {
+  result: BriefResponse | null
+  text: string
+  approved: Record<string,string>
+  context: string
+  activeBriefId: string | null
+  activePinned: boolean
+  activePinnedAt: string | null
+}
+
 let result: BriefResponse | null = null
 let answers: Record<string, string> = {}
 let context = ''
@@ -32,8 +50,51 @@ let busy = false
 let version = 0
 let approved: Record<string,string> = {}
 let reviewedContext = ''
-let previous: {result:BriefResponse|null; text:string; approved:Record<string,string>; context:string}|null = null
-const rememberUndo = () => { previous={result,text:editor.innerText,approved:{...approved},context:reviewedContext} }
+let activeBriefId: string | null = null
+let activePinned = false
+let activePinnedAt: string | null = null
+let previous: UndoSnapshot | null = null
+let historyRows: HistoryRow[] = []
+let autoSaveTimer: number | null = null
+let savingBrief = false
+let saveQueued = false
+
+const rememberUndo = () => {
+  previous = {
+    result,
+    text: editor.innerText,
+    approved: { ...approved },
+    context: reviewedContext,
+    activeBriefId,
+    activePinned,
+    activePinnedAt,
+  }
+}
+
+const cancelAutoSave = () => {
+  if (autoSaveTimer !== null) {
+    window.clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  }
+}
+
+const isPinned = (item: HistoryRow): boolean => Boolean((item.review as SavedReview | null)?.pinned)
+const getPinnedAt = (item: HistoryRow): string | null => {
+  const value = (item.review as SavedReview | null)?.pinned_at
+  return typeof value === 'string' && value ? value : null
+}
+const sortHistory = (rows: HistoryRow[]): HistoryRow[] =>
+  [...rows].sort((a, b) => {
+    const aPinned = isPinned(a)
+    const bPinned = isPinned(b)
+    if (aPinned !== bPinned) return aPinned ? -1 : 1
+    if (aPinned && bPinned) {
+      const aTime = Date.parse(getPinnedAt(a) ?? a.created_at) || 0
+      const bTime = Date.parse(getPinnedAt(b) ?? b.created_at) || 0
+      if (aTime !== bTime) return bTime - aTime
+    }
+    return (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0)
+  })
 
 const root = createRoot(document.body.appendChild(document.createElement('div')))
 
@@ -133,6 +194,15 @@ function renderResult() {
   renderQuestions()
 }
 
+function scheduleAutoSave() {
+  if (guest || !activeBriefId || !result || !editor.innerText.trim()) return
+  cancelAutoSave()
+  autoSaveTimer = window.setTimeout(() => {
+    autoSaveTimer = null
+    void saveBrief({ silent: true })
+  }, 1500)
+}
+
 async function run(path: 'analyze' | 'refine') {
   if (busy) return
   const source = path === 'refine' ? result!.original_request : request.value.trim() || (context && 'See the attached file.')
@@ -141,12 +211,14 @@ async function run(path: 'analyze' | 'refine') {
   const nextApproved={...approved,...Object.fromEntries(answered())}
   if(path==='refine' && Object.keys(nextApproved).length>20) return fail(new Error('Maximum 20 clarification answers per brief.'))
   if (path === 'analyze' && edited && !confirm('This will replace your edits. Continue?')) return
+  cancelAutoSave()
   busy = generate.disabled = true
   $('request-error-banner').hidden = true
   $('generate-spinner').hidden = false
   $('generate-label').textContent = 'Generating...'
   labelButton()
   say('Sharpening up your brief…')
+  let shouldAutoSave = false
   try {
     const chosen = Number({ short: 100, standard: 250, detailed: 500 }[$<HTMLSelectElement>('select-length').value] ?? 250)
     const data = await getBrief(path, {
@@ -166,6 +238,7 @@ async function run(path: 'analyze' | 'refine') {
       if (path === 'analyze') { answers = {}; popup = true }
       renderResult()
       renderPopup()
+      shouldAutoSave = !guest
     }
     if(friendly)coach()
   } catch (e) {
@@ -177,6 +250,7 @@ async function run(path: 'analyze' | 'refine') {
     $('generate-label').textContent = 'Generate brief'
     labelButton()
   }
+  if (shouldAutoSave) void saveBrief({ silent: true })
 }
 
 toggle.onclick = () => {
@@ -200,7 +274,7 @@ $('btn-answer-questions').onclick = () => {
   popup = true
   renderPopup()
 }
-editor.oninput = () => { edited = true; words() }
+editor.oninput = () => { edited = true; words(); scheduleAutoSave() }
 editor.addEventListener('paste',event=>{
   event.preventDefault()
   const text=event.clipboardData?.getData('text/plain')??''
@@ -210,9 +284,13 @@ editor.addEventListener('drop',event=>event.preventDefault())
 
 $('btn-clear').onclick = () => {
   if (busy) return
+  cancelAutoSave()
   rememberUndo()
   request.value = context = file.value = reviewedContext = ''
   approved={}
+  activeBriefId = null
+  activePinned = false
+  activePinnedAt = null
   result = null
   answers = {}
   edited = popup = false
@@ -220,6 +298,7 @@ $('btn-clear').onclick = () => {
   $('attachment-pill').hidden = $('request-error-banner').hidden = true
   renderResult()
   renderPopup()
+  renderHistoryViews()
 }
 
 $('btn-attach').onclick = () => file.click()
@@ -308,11 +387,21 @@ $('btn-humanize').onclick=async()=>{
   if(busy||!editor.innerText.trim())return
   busy=generate.disabled=true;labelButton()
   const before=editor.innerText
+  let updated = false
   try{const data=await rewrite(before,'humanize')
-    if(editor.innerText===before&&confirm('Use this rewritten brief?\n\n'+data.text)){rememberUndo();editor.textContent=data.text;edited=true;words()}
+    if(editor.innerText===before&&confirm('Use this rewritten brief?\n\n'+data.text)){rememberUndo();editor.textContent=data.text;edited=true;words();updated=true}
   }catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
+  if (updated && !guest) void saveBrief({ silent: true })
 }
-$('btn-undo').onclick=()=>{if(busy||!previous)return;const old=previous;previous=null;result=old.result;approved=old.approved;context=reviewedContext=old.context;answers={};popup=false;version++;renderResult();editor.textContent=old.text;request.value=result?.original_request??'';edited=true;words();renderPopup()}
+$('btn-undo').onclick=()=>{
+  if(busy||!previous)return
+  cancelAutoSave()
+  const old=previous;previous=null
+  result=old.result;approved=old.approved;context=reviewedContext=old.context
+  activeBriefId=old.activeBriefId;activePinned=old.activePinned;activePinnedAt=old.activePinnedAt
+  answers={};popup=false;version++
+  renderResult();editor.textContent=old.text;request.value=result?.original_request??'';edited=true;words();renderPopup();renderHistoryViews()
+}
 $('btn-export').onclick=()=>{
   if(!editor.innerText.trim())return
   const text=editor.innerText+'\n\nChecklist:\n'+(result?.checklist??[]).map(t=>'- '+t).join('\n')+'\n\nOpen questions:\n'+(result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n')
@@ -324,45 +413,238 @@ const dialog=$<HTMLDialogElement>('history-dialog')
 const sidebarStatus=$('sidebar-status')
 let historyLoading=false
 let historyDeleting=false
+let historyPinningId: string | null = null
 const historyQuery='?select=id,original_request,brief,review,created_at&order=created_at.desc&limit=50'
 function historyNotice(text:string){sidebarStatus.textContent=text}
+
+function buildSectionLabel(text: string, withIcon: boolean) {
+  const label = document.createElement('div')
+  label.className = 'sidebar-section-label'
+  if (withIcon) {
+    const icon = document.createElement('span')
+    icon.className = 'material-symbols-outlined'
+    icon.setAttribute('aria-hidden', 'true')
+    icon.textContent = 'push_pin'
+    label.append(icon)
+  }
+  const span = document.createElement('span')
+  span.textContent = text
+  label.append(span)
+  return label
+}
+
+function populateHistoryContainer(container: HTMLElement, rows: HistoryRow[], sidebar: boolean) {
+  const sorted = sortHistory(rows)
+  if (!sorted.length) {
+    container.textContent = 'No saved briefs yet.'
+    return
+  }
+  const pinned = sorted.filter(isPinned)
+  const recent = sorted.filter(item => !isPinned(item))
+  const nodes: HTMLElement[] = []
+  if (pinned.length) {
+    nodes.push(buildSectionLabel('Pinned', true))
+    nodes.push(...pinned.map(item => savedEntry(item, sidebar)))
+    if (recent.length) {
+      nodes.push(buildSectionLabel('Recent', false))
+      nodes.push(...recent.map(item => savedEntry(item, sidebar)))
+    }
+  } else {
+    nodes.push(...sorted.map(item => savedEntry(item, sidebar)))
+  }
+  container.replaceChildren(...nodes)
+}
+
+function renderHistoryViews() {
+  if (guest) return
+  $('sidebar-count').textContent = String(historyRows.length)
+  populateHistoryContainer($('sidebar-items'), historyRows, true)
+  if (dialog.open) {
+    populateHistoryContainer($('history-items'), historyRows, false)
+  }
+}
+
 function openSaved(item:HistoryRow){
   if(busy){historyNotice('A brief is being processed. Try again when it finishes.');return}
   if((request.value.trim()||editor.innerText.trim())&&!confirm('Open this saved brief and replace the current workspace?'))return
-  const review=item.review as unknown as {result?:BriefResponse;approved?:Record<string,string>;context?:string}
-  rememberUndo();result=review?.result??null;approved=review?.approved??{};context=reviewedContext=review?.context??'';answers={};popup=false;version++
-  request.value=item.original_request;renderResult();editor.textContent=item.brief;edited=true;words();renderPopup()
-  $('attachment-pill').hidden=true
-  $('request-error-banner').hidden=true
+  cancelAutoSave()
+  const review = (item.review ?? {}) as SavedReview
+  rememberUndo()
+  result = review.result ?? null
+  approved = review.approved ?? {}
+  context = reviewedContext = review.context ?? ''
+  activeBriefId = item.id
+  activePinned = isPinned(item)
+  activePinnedAt = getPinnedAt(item)
+  answers = {}; popup = false; version++
+  request.value = item.original_request
+  renderResult()
+  editor.textContent = item.brief
+  edited = true
+  words()
+  renderPopup()
+  renderHistoryViews()
+  $('attachment-pill').hidden = true
+  $('request-error-banner').hidden = true
   if(dialog.open)dialog.close()
   historyNotice('Saved brief opened.')
   request.focus({preventScroll:true})
 }
+
+async function togglePin(item: HistoryRow, button: HTMLButtonElement) {
+  if (guest || historyDeleting || historyLoading || historyPinningId) {
+    historyNotice('History is busy. Please try again.')
+    return
+  }
+  const nextPinned = !isPinned(item)
+  const nextPinnedAt = nextPinned ? new Date().toISOString() : null
+  const nextReview = { ...(item.review ?? {}), pinned: nextPinned, pinned_at: nextPinnedAt }
+  historyPinningId = item.id
+  button.disabled = true
+  historyNotice(nextPinned ? 'Pinning brief…' : 'Unpinning brief…')
+  try {
+    const updated = await historyRequest('PATCH', '?id=eq.' + encodeURIComponent(item.id), { review: nextReview })
+    const rowData = updated.find(r => r.id === item.id)
+    if (!rowData) throw new Error('Could not update pin status. Refresh history and try again.')
+    historyRows = historyRows.map(r => (r.id === item.id ? rowData : r))
+    if (activeBriefId === item.id) {
+      activePinned = isPinned(rowData)
+      activePinnedAt = getPinnedAt(rowData)
+    }
+    renderHistoryViews()
+    historyNotice(nextPinned ? 'Brief pinned.' : 'Brief unpinned.')
+    if (dialog.open) $('history-status').textContent = sidebarStatus.textContent
+  } catch (e) {
+    historyNotice(e instanceof Error ? e.message : 'Could not update pin status.')
+    if (dialog.open) $('history-status').textContent = sidebarStatus.textContent
+  } finally {
+    historyPinningId = null
+    button.disabled = false
+  }
+}
+
 async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
-  if(guest||historyDeleting||historyLoading){historyNotice('History is busy. Please try again.');return}
+  if(guest||historyDeleting||historyLoading||historyPinningId){historyNotice('History is busy. Please try again.');return}
   if(!confirm('Permanently delete this saved brief? Your current editor will not be cleared.'))return
   historyDeleting=true;button.disabled=true;button.textContent='Deleting…'
   historyNotice('Deleting saved brief…')
   try{
     const deleted=await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id))
     if(!deleted.some(row=>row.id===item.id))throw new Error('The saved brief could not be confirmed as deleted. Refresh history and try again.')
-    await refreshSidebar()
-    if(dialog.open)await showHistory()
+    historyRows = historyRows.filter(row => row.id !== item.id)
+    if (activeBriefId === item.id) {
+      cancelAutoSave()
+      activeBriefId = null
+      activePinned = false
+      activePinnedAt = null
+    }
+    renderHistoryViews()
     historyNotice('Saved brief deleted.')
+    if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
   }catch(e){
     historyNotice(e instanceof Error?e.message:'Could not delete saved brief.')
     if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
   }finally{historyDeleting=false;button.disabled=false;button.textContent='Delete'}
 }
+
 function savedEntry(item:HistoryRow,sidebar:boolean){
-  const entry=document.createElement('div');entry.className=sidebar?'sidebar-entry':'border rounded p-3 space-y-2'
-  const title=document.createElement('div');title.className='saved-brief-title';title.textContent=item.original_request.slice(0,sidebar?80:100)
+  const pinned = isPinned(item)
+  const active = item.id === activeBriefId
+  const entry=document.createElement('div')
+  entry.className = [
+    sidebar ? 'sidebar-entry' : 'border rounded p-3 space-y-2',
+    pinned ? 'is-pinned' : '',
+    active ? 'is-active' : '',
+  ].filter(Boolean).join(' ')
+  if (active) entry.setAttribute('aria-current', 'true')
+
+  const head = document.createElement('div')
+  head.className = 'saved-brief-head'
+  const title=document.createElement('button')
+  title.type='button'
+  title.className='saved-brief-title'
+  title.textContent=item.original_request.slice(0,sidebar?80:100)
+  title.onclick=()=>openSaved(item)
+  head.append(title)
+  if (pinned) {
+    const pinIcon = document.createElement('span')
+    pinIcon.className = 'material-symbols-outlined saved-brief-pin-icon'
+    pinIcon.setAttribute('aria-hidden', 'true')
+    pinIcon.textContent = 'push_pin'
+    head.append(pinIcon)
+  }
+
   const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
   const actions=document.createElement('div');actions.className='saved-brief-actions'
   const open=document.createElement('button');open.type='button';open.className='season-secondary';open.textContent='Open';open.onclick=()=>openSaved(item)
+  const pin=document.createElement('button')
+  pin.type='button'
+  pin.className='saved-brief-pin'
+  pin.setAttribute('aria-pressed', String(pinned))
+  pin.setAttribute('aria-label', pinned ? 'Unpin brief' : 'Pin brief')
+  pin.title = pinned ? 'Unpin brief' : 'Pin brief'
+  const pinBtnIcon = document.createElement('span')
+  pinBtnIcon.className = 'material-symbols-outlined'
+  pinBtnIcon.setAttribute('aria-hidden', 'true')
+  pinBtnIcon.textContent = 'push_pin'
+  const pinBtnText = document.createElement('span')
+  pinBtnText.textContent = pinned ? 'Unpin' : 'Pin'
+  pin.append(pinBtnIcon, pinBtnText)
+  pin.onclick=()=>void togglePin(item, pin)
+
   const del=document.createElement('button');del.type='button';del.className='saved-brief-delete';del.textContent='Delete';del.onclick=()=>void deleteSaved(item,del)
-  actions.append(open,del);entry.append(title,date,actions);return entry
+  actions.append(open,pin,del);entry.append(head,date,actions);return entry
 }
+
+async function saveBrief(options: { silent?: boolean } = {}) {
+  const { silent = false } = options
+  if (guest || !result || !editor.innerText.trim()) return
+  if (savingBrief) {
+    saveQueued = true
+    return
+  }
+  savingBrief = true
+  saveQueued = false
+  historyNotice(activeBriefId ? 'Updating saved brief…' : 'Saving brief to history…')
+  const payload = {
+    original_request: result.original_request,
+    brief: editor.innerText,
+    review: {
+      result,
+      approved,
+      context: reviewedContext,
+      pinned: activePinned,
+      pinned_at: activePinnedAt,
+    } satisfies SavedReview,
+  }
+  try {
+    const rows = activeBriefId
+      ? await historyRequest('PATCH', '?id=eq.' + encodeURIComponent(activeBriefId), payload)
+      : await historyRequest('POST', '', payload)
+    if (!rows.length) throw new Error('Save could not be confirmed.')
+    const saved = rows[0]
+    activeBriefId = saved.id
+    activePinned = isPinned(saved)
+    activePinnedAt = getPinnedAt(saved)
+    const exists = historyRows.some(r => r.id === saved.id)
+    historyRows = exists
+      ? historyRows.map(r => (r.id === saved.id ? saved : r))
+      : [saved, ...historyRows]
+    renderHistoryViews()
+    historyNotice(silent ? 'Saved automatically.' : 'Brief saved.')
+  } catch (e) {
+    const message = e instanceof Error ? e.message : 'Could not save brief.'
+    historyNotice(silent ? 'Auto-save failed — use Save brief to retry.' : message)
+    if (!silent) fail(e)
+  } finally {
+    savingBrief = false
+    if (saveQueued && !guest && result && editor.innerText.trim()) {
+      saveQueued = false
+      void saveBrief({ silent: true })
+    }
+  }
+}
+
 async function refreshSidebar(){
   const box=$('sidebar-items'),refresh=$<HTMLButtonElement>('sidebar-refresh')
   if(guest){box.textContent='Sign in to save and reopen briefs.';refresh.disabled=true;return}
@@ -370,10 +652,8 @@ async function refreshSidebar(){
   historyLoading=true;refresh.disabled=true;refresh.textContent='Refreshing…';box.setAttribute('aria-busy','true')
   historyNotice('Loading saved briefs…')
   try{
-    const rows=await historyRequest('GET',historyQuery)
-    $('sidebar-count').textContent=String(rows.length)
-    box.replaceChildren(...rows.map(item=>savedEntry(item,true)))
-    if(!rows.length)box.textContent='No saved briefs yet.'
+    historyRows = await historyRequest('GET',historyQuery)
+    renderHistoryViews()
     historyNotice('History up to date.')
   }catch(e){historyNotice(e instanceof Error?e.message:'History unavailable. Refresh to retry.')}
   finally{historyLoading=false;refresh.disabled=false;refresh.textContent='Refresh history';box.removeAttribute('aria-busy')}
@@ -391,19 +671,15 @@ async function showHistory(){
   const items=$('history-items');items.textContent='Loading…';$('history-status').textContent=''
   if(!dialog.open)dialog.showModal()
   try{
-    const rows=await historyRequest('GET',historyQuery)
-    items.replaceChildren(...rows.map(item=>savedEntry(item,false)))
-    if(!rows.length)items.textContent='No saved briefs yet.'
+    historyRows = await historyRequest('GET',historyQuery)
+    renderHistoryViews()
   }catch(e){items.textContent=e instanceof Error?e.message:'Could not load history.'}
 }
 $('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
 $('btn-save').onclick=async()=>{
   if(busy||!result||!editor.innerText.trim())return
-  if(!confirm('Save this request, brief and approved context to your private history?'))return
-  busy=generate.disabled=true;labelButton()
-  try{const rows=await historyRequest('POST','',{original_request:result.original_request,brief:editor.innerText,review:{result,approved,context:reviewedContext}})
-    if(!rows.length)throw new Error('Save could not be confirmed.')
-    alert('Brief saved.');void refreshSidebar()}catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
+  cancelAutoSave()
+  await saveBrief({ silent: false })
 }
 document.body.style.visibility='visible'
 void refreshSidebar()

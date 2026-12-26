@@ -264,6 +264,10 @@ request.value = ''
 renderResult()
 
 $('account-label').textContent=guest?'Guest trial · 5 AI requests/day per network · Text only':'Signed in as '+user?.email
+$('brand-home').onclick=(event)=>{
+  if(busy){event.preventDefault();return fail(new Error('A brief is being processed. Please finish before leaving.'))}
+  if((request.value.trim()||editor.innerText.trim())&&!confirm('Return to the cover page? Save or export your current work first if needed. Your sign-in will stay active.'))event.preventDefault()
+}
 $('btn-signout').onclick=async()=>{if(busy)return;if(!guest)await signOut();location.replace('/auth.html')}
 if(guest){
   $('btn-signout').textContent='Sign in / Create account'

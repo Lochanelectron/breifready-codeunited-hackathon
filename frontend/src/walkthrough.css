@@ -7,7 +7,7 @@
 .tour-brush,.tour-brush-echo,.tour-arrowhead{fill:none;stroke:#f1c481;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .tour-brush-echo{stroke-width:7;opacity:.23}
 .tour-arrowhead{stroke-width:3.5}
-.tour-draw .tour-brush,.tour-draw .tour-brush-echo{stroke-dasharray:1000;stroke-dashoffset:1000;animation:tour-stroke .72s ease-out forwards}
+.tour-draw .tour-brush,.tour-draw .tour-brush-echo{stroke-dasharray:var(--brush-length,200);stroke-dashoffset:var(--brush-length,200);animation:tour-stroke .72s ease-out forwards}
 .tour-draw .tour-arrowhead{animation:tour-head .55s .3s both}
 @keyframes tour-stroke{to{stroke-dashoffset:0}}
 @keyframes tour-head{from{opacity:0}to{opacity:1}}

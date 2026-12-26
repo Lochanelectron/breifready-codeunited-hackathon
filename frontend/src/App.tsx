@@ -4,7 +4,6 @@ import Clarifications from './Clarifications'
 import BriefToolbar, { type Tone } from './BriefToolbar'
 import RequestTools, { type Attachment } from './RequestTools'
 import { VoiceInput, ReadAloud } from './Voice'
-import Mascot from './Mascot'
 import { getBrief, isMock, type BriefResponse } from './api'
 
 const panel = 'flex min-h-[680px] flex-col overflow-hidden rounded-lg border border-slate-200 bg-white'
@@ -25,7 +24,7 @@ export default function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [attachment, setAttachment] = useState<Attachment | null>(null)
-  const [friendly, setFriendly] = useState(false)
+
   const [open, setOpen] = useState(false)
 
   const apply = (data: BriefResponse) => {
@@ -70,7 +69,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-900">
-      <header className={`border-b ${friendly ? 'border-amber-300 bg-amber-100' : 'border-slate-200 bg-white'}`}>
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between px-6">
           <div className="flex items-center gap-2">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -80,10 +79,7 @@ export default function App() {
             </svg>
             <h1>BriefReady</h1>
           </div>
-          <label className="flex items-center gap-2 text-sm font-bold">
-            Friendly mode
-            <input type="checkbox" role="switch" className="switch" checked={friendly} onChange={(e) => setFriendly(e.target.checked)} />
-          </label>
+          
         </div>
       </header>
 
@@ -143,7 +139,7 @@ export default function App() {
                 </div>
               )}
               {open && result.questions.length > 0 && (
-                <Clarifications questions={result.questions} friendly={friendly} answers={answers}
+                <Clarifications questions={result.questions} answers={answers}
                   onChange={(q, a) => setAnswers((prev) => ({ ...prev, [q]: a }))}
                   onSubmit={() => { setOpen(false); run('refine') }}
                   onClose={() => setOpen(false)} />
@@ -153,8 +149,7 @@ export default function App() {
         </section>
       </main>
 
-      <footer className={`px-6 py-3 text-xs text-slate-500 ${friendly ? 'pb-48' : ''}`}>BriefReady</footer>
-      {friendly && !error && <Mascot loading={loading} questionCount={result ? result.questions.length : null} />}
+      <footer className="px-6 py-3 text-xs text-slate-500">BriefReady</footer>
     </div>
   )
 }

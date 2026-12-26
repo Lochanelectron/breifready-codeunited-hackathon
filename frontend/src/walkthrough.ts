@@ -11,7 +11,7 @@ const workspace:Step[]=[
  {target:'#panel-request-title',title:'Start with your own words',body:'Type or paste your request in this panel. Include the goal, budget, constraints and deadline if you know them.'},
  {target:'#btn-generate',title:'Generate, attach or dictate',body:'Generate brief starts the review. Signed-in users can also attach documents or images, dictate a request and fix grammar using the controls beside it.'},
  {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; signed-in users can humanize the wording.'},
- {target:'#review-summary',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes and checklist in the results panel. Unknowns are not assumed.'},
+ {target:'#requirements-list',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes and checklist in the results panel. Unknowns are not assumed.'},
  {target:'#clarification-panel',title:'Resolve the important questions',body:'Answer what you know in the questions panel or popup. Skip what you do not know and approve an update only when ready. Your answers guide the revised brief.'},
  {target:'#brief-sidebar',title:'Return to your work',body:'Start a new brief, reopen or delete saved briefs, and check your review summary here. Guests cannot store private history. Use Help to replay this tour any time.'}
 ]
@@ -48,13 +48,14 @@ export function initWalkthrough(page:Page){
   cancelAnimationFrame(frame);queued=false
   if(dialog.open)dialog.close()
  }
+ function resolveTarget(selector:string){const el=document.querySelector<HTMLElement>(selector);return selector==='#requirements-list'&&el?el.parentElement:el}
  function layout(){
   if(!visible())return
   const vw=innerWidth,vh=innerHeight,pad=12
-  card.style.left='';card.style.top=''
+  card.style.left='';card.style.top='';card.classList.toggle('tour-welcome',step<0)
   if(step<0){spot.hidden=true;arrow.setAttribute('hidden','');card.classList.add('tour-welcome');return}
   card.classList.remove('tour-welcome')
-  const target=document.querySelector<HTMLElement>(steps[step].target)
+  const target=resolveTarget(steps[step].target)
   if(!target){spot.hidden=true;arrow.setAttribute('hidden','');card.classList.add('tour-welcome');return}
   const r=target.getBoundingClientRect(),b=card.getBoundingClientRect()
   const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(Math.max(min,max),n))
@@ -83,6 +84,7 @@ export function initWalkthrough(page:Page){
   const mx=(sx+ex)/2-uy*curve,my=(sy+ey)/2+ux*curve
   const path='M '+sx+' '+sy+' Q '+mx+' '+my+' '+ex+' '+ey
   stroke.setAttribute('d',path);echo.setAttribute('d',path)
+  const length=stroke.getTotalLength();arrow.style.setProperty('--brush-length',String(length+2))
   const ax=ex-mx,ay=ey-my,a=Math.hypot(ax,ay)||1,tx=ax/a,ty=ay/a
   head.setAttribute('d','M '+(ex-tx*13-ty*7)+' '+(ey-ty*13+tx*7)+' L '+ex+' '+ey+' L '+(ex-tx*13+ty*7)+' '+(ey-ty*13-tx*7))
  }
@@ -92,7 +94,7 @@ export function initWalkthrough(page:Page){
   if(step<0){title.textContent='Welcome to BriefReady';body.textContent='Take a quick walkthrough with your guide, or skip and get straight to work. You can always find it again under Help.';count.textContent='About one minute';next.textContent='Walkthrough';back.hidden=true;progress.hidden=true;skip.textContent='Skip';layout();next.focus({preventScroll:true});return}
   const s=steps[step];title.textContent=s.title;body.textContent=s.body;count.textContent='Step '+number()+' of '+total();back.hidden=step===0;skip.textContent='Skip tour';next.textContent=page==='landing'&&step===steps.length-1?'Continue to workspace':step===steps.length-1?'Finish':'Next';progress.hidden=false
   get('.tour-progress span').style.width=(number()/total()*100)+'%'
-  const target=document.querySelector<HTMLElement>(s.target)
+  const target=resolveTarget(s.target)
   // Move the actual page, never invoke any of its controls or AI actions.
   if(target)target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
   layout()

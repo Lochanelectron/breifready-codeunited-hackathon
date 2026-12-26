@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><clipPath id="c"><circle cx="256" cy="256" r="244"/></clipPath></defs>
+<circle cx="256" cy="256" r="244" fill="#F6C58A"/><g clip-path="url(#c)"><g transform="translate(-14 24)">
+<path fill="#3D5A73" d="M96 512C100 420 132 372 138 300C112 180 170 82 270 80C352 78 398 132 402 196C420 240 396 282 372 306C360 352 392 414 420 512Z"/>
+<path fill="#17232F" d="M140 232C136 138 196 80 270 80C350 78 398 130 402 196C350 170 310 164 280 180C240 200 200 228 140 232Z"/>
+<path fill="#FFF6E6" d="M214 250C232 208 290 190 396 204C408 248 392 284 368 306C354 352 366 420 384 512H190C196 430 236 390 228 328C220 302 210 280 214 250Z"/>
+<path fill="#17232F" d="M270 190C318 186 322 232 304 270C290 302 282 330 260 338C244 342 236 330 242 312C254 278 236 214 270 190Z"/>
+<circle cx="304" cy="208" r="36" fill="#FFC233"/><circle cx="306" cy="208" r="26" fill="#17232F"/><circle cx="316" cy="198" r="9" fill="#fff"/>
+<path fill="#FFC233" d="M364 184C392 174 420 186 430 208L380 254C362 236 356 204 364 184Z"/>
+<path fill="#566B7E" d="M406 188C452 196 478 236 462 292C450 272 436 262 414 260C398 260 386 258 374 248C388 226 398 206 406 188Z"/>
+<path fill="#17232F" d="M466 252C470 266 469 280 462 292C456 282 450 274 442 269C454 268 462 262 466 252Z"/>
+<circle cx="396" cy="212" r="6" fill="#17232F"/>
+<g fill="#17232F" opacity=".85"><path d="M270 420q16 12 32 0q-4 18-16 18t-16-18Z"/><path d="M324 448q16 12 32 0q-4 18-16 18t-16-18Z"/><path d="M250 472q16 12 32 0q-4 18-16 18t-16-18Z"/></g>
+</g><g transform="translate(390 402) rotate(9) scale(1)"><path fill="#fff" stroke="#17232F" stroke-width="8" stroke-linejoin="round" d="M-58-70H28L58-40V70H-58Z"/><path fill="none" stroke="#17232F" stroke-width="8" stroke-linejoin="round" d="M28-70V-40H58"/><path fill="none" stroke="#A84E12" stroke-width="11" stroke-linecap="round" d="M-34-22H12M-34 6H34M-34 34H4"/></g><path fill="#2F475D" d="M70 540C110 440 190 420 250 432C300 442 336 424 372 420C398 420 398 446 374 450C398 456 396 478 370 478C388 488 380 508 354 506C300 530 250 545 200 560Z"/></g></svg>

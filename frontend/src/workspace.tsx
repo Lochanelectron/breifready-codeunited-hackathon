@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { getUser, signOut, historyRequest, type HistoryRow } from './auth'
 import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
 import type { Tone } from './BriefToolbar'
-import mascot from './assets/mascot.png'
+import { initWalkthrough } from './walkthrough'
 import Clarifications from './Clarifications'
 
 const guest = new URLSearchParams(location.search).get('guest')==='1'
@@ -12,7 +12,6 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const request = $<HTMLTextAreaElement>('request-input')
 const editor = $('editable-brief')
 const list = $('requirements-list')
-const toggle = $('friendly-mode-toggle')
 const generate = $<HTMLButtonElement>('btn-generate')
 const file = $<HTMLInputElement>('file-input')
 
@@ -26,7 +25,6 @@ let result: BriefResponse | null = null
 let answers: Record<string, string> = {}
 let context = ''
 let edited = false
-let friendly = false
 let popup = false
 let busy = false
 let version = 0
@@ -37,17 +35,10 @@ const rememberUndo = () => { previous={result,text:editor.innerText,approved:{..
 
 const root = createRoot(document.body.appendChild(document.createElement('div')))
 
-const say = (text: string) => { $('friendly-comment').textContent = text }
-function coach(){
-  if(!result){say('Ready when you are. Start with a goal, a deliverable and any constraints you already know.');return}
-  const high=result.questions.filter(q=>q.priority==='high').length
-  const confirmed=result.requirements.filter(r=>r.status==='confirmed').length
-  say(confirmed+' confirmed · '+result.questions.length+' open. '+(high?'Start with the '+high+' high-priority question(s). ':result.questions.length?'Answer what you know; skip the rest. ':'Review the quotes, then save or export. ')+'No guessing needed.')
-}
 const fail = (e: unknown) => {
   $('request-error-text').textContent = e instanceof Error ? e.message : 'Something went wrong.'
   $('request-error-banner').hidden = false
-  if(friendly)say('Your current brief is safe. Read the message beside the request before retrying.')
+
 }
 const words = () => {
   const n = editor.innerText.match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*/gu)?.length ?? 0
@@ -62,7 +53,7 @@ const labelButton = () => {
 
 function renderPopup() {
   root.render(popup && result?.questions.length ? (
-    <Clarifications key={version} questions={result.questions} friendly={friendly} answers={answers}
+    <Clarifications key={version} questions={result.questions} answers={answers}
       onChange={(q, a) => { answers = { ...answers, [q]: a }; renderQuestions(); renderPopup() }}
       onSubmit={() => { popup = false; renderPopup(); run('refine') }}
       onClose={() => { popup = false; renderPopup() }} />
@@ -125,7 +116,7 @@ function renderResult() {
   const u=result?.requirements.filter(r=>r.status==='unclear').length??0
   const m=result?.requirements.filter(r=>r.status==='missing').length??0
   $('review-summary').textContent=result?c+' confirmed · '+u+' unclear · '+m+' missing':'Start a brief to see its status.'
-  if(friendly)coach()
+
   if (count) count.textContent = `${result?.requirements.length ?? 0} items`
   $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
   $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
@@ -146,13 +137,13 @@ async function run(path: 'analyze' | 'refine') {
   $('generate-spinner').hidden = false
   $('generate-label').textContent = 'Generating...'
   labelButton()
-  say('Sharpening up your brief…')
+
   try {
     const chosen = Number({ short: 100, standard: 250, detailed: 500 }[$<HTMLSelectElement>('select-length').value] ?? 250)
     const data = await getBrief(path, {
       request: source,
       attachment_context: path==='refine'?reviewedContext:context,
-      preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly },
+      preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly: false },
       ...(path === 'refine' && { answers: Object.entries(nextApproved).map(([question, answer]) => ({ question, answer })), consent_to_update: true }),
     })
     const lost = path === 'refine' && result!.requirements.some((r) => r.status === 'confirmed' &&
@@ -167,7 +158,7 @@ async function run(path: 'analyze' | 'refine') {
       renderResult()
       renderPopup()
     }
-    if(friendly)coach()
+
   } catch (e) {
     fail(e)
     // Keep the helpful error coaching message visible.
@@ -179,20 +170,6 @@ async function run(path: 'analyze' | 'refine') {
   }
 }
 
-toggle.onclick = () => {
-  friendly = !friendly
-  toggle.setAttribute('aria-checked', String(friendly))
-  for (const c of ['bg-light-surface-container-high', 'border-light-outline']) toggle.classList.toggle(c, !friendly)
-  for (const c of ['bg-light-primary', 'border-light-primary']) toggle.classList.toggle(c, friendly)
-  const thumb = $('friendly-mode-thumb').classList
-  thumb.toggle('translate-x-0.5', !friendly)
-  thumb.toggle('bg-light-on-surface-variant', !friendly)
-  thumb.toggle('translate-x-4', friendly)
-  thumb.toggle('bg-light-on-primary', friendly)
-  $('friendly-assistant-bar').hidden = !friendly
-  if(friendly)coach()
-  renderPopup()
-}
 
 generate.onclick = () => run('analyze')
 $('btn-answer-questions').onclick = () => {
@@ -285,14 +262,6 @@ $('btn-copy').onclick = async () => {
 
 request.value = ''
 renderResult()
-coach()
-$('friendly-assistant-bar').querySelector('svg')!.parentElement!.replaceWith(
-  Object.assign(document.createElement('img'), {
-    src: mascot,
-    alt: 'Pencil mascot',
-    className: 'w-14 h-14 object-contain shrink-0 rounded bg-white',
-  }),
-)
 
 $('account-label').textContent=guest?'Guest trial · 5 AI requests/day per network · Text only':'Signed in as '+user?.email
 $('btn-signout').onclick=async()=>{if(busy)return;if(!guest)await signOut();location.replace('/auth.html')}
@@ -407,3 +376,5 @@ $('btn-save').onclick=async()=>{
 }
 document.body.style.visibility='visible'
 void refreshSidebar()
+
+initWalkthrough('workspace')

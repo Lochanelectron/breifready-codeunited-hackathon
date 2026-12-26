@@ -1,7 +1,7 @@
 name: Frontend build
 on:
   push:
-    branches: [main, 'integration/**']
+    branches: [main, 'integration/**', 'round3/**']
     paths: ['frontend/**', '.github/workflows/frontend-ci.yml']
   pull_request:
     paths: ['frontend/**', '.github/workflows/frontend-ci.yml']

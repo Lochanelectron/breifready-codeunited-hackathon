@@ -33,5 +33,6 @@ jobs:
           npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/briefready-preview.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
           node evaluation/browser_smoke.mjs
+          node evaluation/landing_smoke.mjs
       - name: Verify production CORS preflight
         run: python3 evaluation/cors_probe.py

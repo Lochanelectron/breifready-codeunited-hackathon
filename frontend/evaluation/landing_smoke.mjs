@@ -1,0 +1,32 @@
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch()
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce'})
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ await page.goto('http://127.0.0.1:4173/')
+ await page.waitForURL('**/landing.html')
+ await page.getByRole('heading',{name:'Your intent. Made precise.'}).waitFor()
+ assert.equal(await page.locator('[data-choice]').count(),0)
+ assert.equal(await page.locator('#cover').getAttribute('data-mode'),'d')
+ assert.equal(await page.locator('#deadline-tag').innerText(),'UNCLEAR')
+ await page.locator('#clarify').click()
+ assert.equal(await page.locator('#deadline-tag').innerText(),'CONFIRMED')
+ assert.equal(await page.locator('#count-confirmed').innerText(),'3')
+ await page.locator('#clarify').click()
+ assert.equal(await page.locator('#count-confirmed').innerText(),'2')
+ await page.locator('#replay').click()
+ assert.equal(await page.locator('#motion-note').innerText(),'Reduced motion is enabled.')
+ assert.equal(await page.locator('a[href="/auth.html?mode=signup"]').count(),1)
+ assert.ok(await page.locator('a[href="/workspace.html?guest=1"]').count()>0)
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await page.locator('.story.enhanced').waitFor()
+ await page.locator('.story-chapter').last().scrollIntoViewIfNeeded()
+ await page.waitForFunction(()=>document.querySelector('.story-layer.is-active')!==null)
+ await page.setViewportSize({width:390,height:844})
+ await page.emulateMedia({reducedMotion:'reduce'})
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ assert.deepEqual(errors,[])
+ console.log('Final D landing, sample clarification, scroll enhancement, access links and mobile passed')
+}finally{await browser.close()}

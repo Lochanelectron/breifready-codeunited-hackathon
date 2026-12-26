@@ -9,13 +9,13 @@ const token='synthetic-browser-test-token'
 const user={id:'00000000-0000-4000-8000-000000000001',email:'synthetic@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false}
 const source='Build a bakery website.'
 const result={original_request:source,brief:'Build a bakery website. Deadline: To be confirmed.',requirements:[{description:'Bakery website',status:'confirmed',quote:'bakery website',source:'request'},{description:'Deadline',status:'missing',quote:'',source:'none'}],checklist:['Build website'],questions:[{question:'What is the deadline?',priority:'high',field_type:'text',choices:[]}],word_count:9,exceeds_word_limit:false,mascot_message:null}
-let calls=0,rows=[],errors=[]
+let calls=0,rows=[],errors=[],posts=0,patches=0
 page.on('pageerror',e=>{if(e.message!=='Sign-in required')errors.push(e.message)})
 page.on('dialog',d=>d.accept())
 await page.route('**/*',async route=>{
  const req=route.request(),url=req.url(),method=req.method()
  if(url.startsWith(origin+'/'))return route.continue()
- const headers={'access-control-allow-origin':origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS'}
+ const headers={'access-control-allow-origin':origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PUT,PATCH,DELETE,OPTIONS'}
  const reply=(data,status=200)=>route.fulfill({status,headers,contentType:'application/json',body:JSON.stringify(data)})
  if(method==='OPTIONS')return reply({})
  if(url.startsWith(supabase+'/auth/v1/token?grant_type=password'))return reply({access_token:token,refresh_token:'fake-refresh',expires_in:3600})
@@ -25,7 +25,8 @@ await page.route('**/*',async route=>{
  if(url.startsWith(api+'/api/v1/briefs/analyze')){assert.equal(req.headers().authorization,'Bearer '+token);assert.equal(req.postDataJSON().request,source);calls++;return reply(result)}
  if(url.startsWith(supabase+'/rest/v1/briefs')){
    assert.equal(req.headers().authorization,'Bearer '+token)
-   if(method==='POST'){rows=[{...req.postDataJSON(),id:'fake-id',created_at:'2026-01-01'}];return reply(rows,201)}
+   if(method==='POST'){posts++;const row={...req.postDataJSON(),id:'fake-id-'+posts,created_at:'2026-01-01'};rows=[row,...rows];return reply([row],201)}
+   if(method==='PATCH'){patches++;const id=new URL(url).searchParams.get('id');const changed=[];rows=rows.map(r=>{if(id!=='eq.'+r.id)return r;const updated={...r,...req.postDataJSON()};changed.push(updated);return updated});return reply(changed)}
    if(method==='DELETE'){const deleted=rows.filter(r=>new URL(url).searchParams.get('id')==='eq.'+r.id);rows=rows.filter(r=>!deleted.includes(r));return reply(deleted)}
    return reply(rows)
  }
@@ -68,7 +69,11 @@ try{
  if(await dialog.isVisible())await dialog.getByRole('button',{name:'Close',exact:true}).click()
  console.log('Authenticated request, brief, evidence and checklist passed')
  assert.equal(await page.locator('#friendly-mode-toggle').count(),0)
- assert.equal(await page.locator('#btn-theme').count(),1)
+ assert.equal(await page.locator('#dark-mode-toggle').count(),1)
+ await page.locator('#dark-mode-toggle').click()
+ assert.equal(await page.locator('#dark-mode-toggle').getAttribute('aria-checked'),'true')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('briefready.theme')),'dark')
+ await page.locator('#dark-mode-toggle').click()
  assert.match(await page.locator('#review-summary').innerText(),/1 confirmed/)
  console.log('Professional workspace and review sidebar passed')
  await page.setViewportSize({width:1366,height:768})
@@ -89,9 +94,22 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'Mobile layout must not overflow horizontally')
  await page.setViewportSize({width:1366,height:768})
  console.log('Responsive non-stretched request panel passed')
- await page.locator('#btn-save').click()
- await page.waitForFunction(()=>!document.querySelector('#btn-generate').disabled)
+ await page.locator('#sidebar-status').getByText('Saved automatically.').waitFor()
  await page.locator('#sidebar-items').getByText(source,{exact:true}).waitFor()
+ assert.equal(posts,1)
+ await page.locator('#editable-brief').fill('Build a bakery website. Updated brief.')
+ await page.locator('#sidebar-status').getByText('Saved automatically.').waitFor()
+ await page.waitForTimeout(1700)
+ assert.equal(posts,1)
+ assert.equal(rows[0].brief,'Build a bakery website. Updated brief.')
+ assert.ok(patches>=1)
+ await page.locator('#sidebar-items').getByRole('button',{name:'Pin brief',exact:true}).click()
+ await page.locator('#sidebar-status').getByText('Brief pinned.').waitFor()
+ assert.equal(rows[0].review.pinned,true)
+ await page.locator('#sidebar-items').getByRole('button',{name:'Unpin brief',exact:true}).click()
+ await page.locator('#sidebar-status').getByText('Brief unpinned.').waitFor()
+ assert.equal(rows[0].review.pinned,false)
+ console.log('Auto-save insert, edit update without duplicates, pin and unpin passed')
  await page.locator('#sidebar-refresh').click()
  await page.locator('#sidebar-status').getByText('History up to date.').waitFor()
  await page.locator('#btn-new-brief').click()
@@ -107,6 +125,7 @@ try{
  assert.equal(await page.locator('#request-input').inputValue(),source)
  await page.locator('#btn-save').click()
  await page.locator('#sidebar-items').getByText(source,{exact:true}).waitFor()
+ assert.equal(posts,2)
  await page.locator('#btn-history').click()
  await page.locator('#history-items').getByText(source,{exact:true}).waitFor()
  await page.locator('#history-items').getByRole('button',{name:'Delete',exact:true}).click()
@@ -133,5 +152,6 @@ try{
  await page.locator('#btn-generate').click()
  await page.locator('#deliverables').getByText('Build website').waitFor()
  assert.equal(await page.evaluate(()=>sessionStorage.getItem('briefready.session.v1')),null)
+ assert.equal(posts,2)
  console.log('Guest text trial and account feature isolation passed')
 }finally{await browser.close()}

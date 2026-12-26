@@ -13,7 +13,7 @@ const workspace:Step[]=[
  {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; signed-in users can humanize the wording.'},
  {target:'#requirements-list',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes and checklist in the results panel. Unknowns are not assumed.'},
  {target:'#clarification-panel',title:'Resolve the important questions',body:'Answer what you know in the questions panel or popup. Skip what you do not know and approve an update only when ready. Your answers guide the revised brief.'},
- {target:'#brief-sidebar',title:'Return to your work',body:'Start a new brief, reopen or delete saved briefs, and check your review summary here. Guests cannot store private history. Use Help to replay this tour any time.'}
+ {target:'#brief-sidebar',title:'Return to your work',body:'Signed-in briefs save automatically. Open, pin or delete saved briefs here, or use Save now to retry a save. Guests cannot store private history. Use Help to replay this tour any time.'}
 ]
 function readSeen(){try{return localStorage.getItem(key)==='seen'}catch{return false}}
 function markSeen(){try{localStorage.setItem(key,'seen')}catch{/* Storage can be unavailable in private browsing. */}}

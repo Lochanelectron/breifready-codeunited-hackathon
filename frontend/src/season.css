@@ -39,3 +39,20 @@ html.dark{--season-ink:#e7ece6;--season-paper:#19241e;--season-cream:#101a15;--s
 .saved-brief-delete:hover{border-color:var(--season-red)}
 #brief-sidebar button:focus-visible,.saved-brief-actions button:focus-visible{outline:2px solid var(--season-gold);outline-offset:2px}
 #sidebar-status{color:var(--season-muted);min-height:1em;overflow-wrap:anywhere}
+
+/* Auto-save & pinned brief states */
+.sidebar-section-label{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--season-muted);margin:10px 0 4px}
+.sidebar-section-label:first-child{margin-top:0}
+.sidebar-section-label .material-symbols-outlined{font-size:13px;color:var(--season-gold)}
+.sidebar-entry{transition:border-color .15s ease,background-color .15s ease}
+.sidebar-entry.is-pinned{border-color:var(--season-gold)}
+.sidebar-entry.is-active{background:var(--season-selected);border-color:var(--season-green)}
+.saved-brief-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.saved-brief-head .saved-brief-title{flex:1 1 auto;min-width:0}
+.saved-brief-pin-icon{flex:0 0 auto;font-size:15px!important;color:var(--season-gold);margin-top:1px}
+.saved-brief-pin{display:inline-flex;align-items:center;justify-content:center;gap:3px;border:1px solid var(--season-line);color:var(--season-ink);background:var(--season-paper)}
+.saved-brief-pin .material-symbols-outlined{font-size:14px!important}
+.saved-brief-pin:hover{border-color:var(--season-gold)}
+.saved-brief-pin[aria-pressed="true"]{border-color:var(--season-gold);color:var(--season-gold);font-weight:600}
+html.dark .sidebar-entry.is-active{background:var(--season-selected);border-color:var(--season-green)}
+html.dark .saved-brief-pin[aria-pressed="true"]{color:var(--season-gold);border-color:var(--season-gold)}

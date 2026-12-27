@@ -4,6 +4,7 @@ from .model import analyze_model
 from .deadlines import today, past_deadline
 from .integrity import detect_issues, affected, resolutions
 from .readiness import question_priority, summarize
+from .message_guard import guarded_message, message_ceiling
 
 # Fixed, context-only lines: never feed personal input into mascot copy.
 MASCOT = {
@@ -21,9 +22,9 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
         # Never allow a classification change to silently bypass explicit conflicts.
         if issues or resolved:
             raise HTTPException(502, {"code": "review_required", "message": "Competing project values require a structured review. Clarify your request or try again."})
-        text = review.message_text.strip()
+        text, notice = guarded_message(data, review.message_text)
         count = len(text.split())
-        return BriefResponse(output_kind="message", original_request=data.request, brief=text,
+        return BriefResponse(output_kind="message", message_notice=notice, original_request=data.request, brief=text,
                              requirements=[], checklist=[], questions=[], word_count=count,
                              exceeds_word_limit=count > data.preferences.word_limit)
     for item in review.requirements:
@@ -101,6 +102,6 @@ async def generate(data: AnalyzeRequest) -> BriefResponse:
         "current_date": today().isoformat(), "request": data.request, "attachment_context": data.attachment_context,
         "approved_answers": [a.model_dump() for a in data.answers],
         "context": data.preferences.context, "tone": data.preferences.tone,
-        "word_target": data.preferences.word_limit,
+        "word_target": data.preferences.word_limit, "message_word_ceiling": message_ceiling(data),
     })
     return build_response(data, review)

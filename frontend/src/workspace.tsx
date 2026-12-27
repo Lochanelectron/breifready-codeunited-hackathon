@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { gsap } from 'gsap'
 import { getUser, signOut, historyRequest as cloudHistory, type HistoryRow } from './auth'
-import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
+import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse , isMessageOutput } from './api'
 import type { Tone } from './BriefToolbar'
 import Clarifications from './Clarifications'
 import { initWalkthrough } from './walkthrough'
@@ -175,7 +175,7 @@ function renderQuestions() {
 function renderResult() {
   lastEditAt=0
   showBrief(editor,result?.brief??'')
-  const isMessage = result?.output_kind === 'message'
+  const isMessage = isMessageOutput(result)
   $('brief-panel').dataset.outputKind = isMessage ? 'message' : 'project'
   $('panel-brief-title').textContent = isMessage ? 'Generated message' : 'Generated brief'
   editor.setAttribute('aria-label',isMessage?'Editable message':'Editable technical brief')
@@ -212,6 +212,7 @@ function renderResult() {
     const title=document.createElement('strong');title.textContent='Message draft'
     const note=document.createElement('p');note.textContent='Review the wording before sharing. Project requirements and readiness do not apply to this message.'
     summary.append(title,note)
+    if(result?.message_notice){const warning=document.createElement('p');warning.setAttribute('role','status');warning.textContent=result.message_notice;summary.append(warning)}
   }else if(readiness){
     const title=document.createElement('strong')
     title.textContent={needs_decisions:'Decisions needed before sharing',review_recommended:'Review remaining details',ready_for_review:'Ready for human review'}[readiness.state]
@@ -399,7 +400,7 @@ $('btn-read-aloud').onclick = () => {
 }
 let toastTimer:number|undefined
 function toolNotice(message:string){const toast=$('copy-toast');toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.hidden=true,3200)}
-$('btn-copy').onclick=async()=>{const text=briefText(editor).trim();if(!text)return toolNotice('Generate a brief first.');await copyText(text)?toolNotice(result?.output_kind==='message'?'Message copied.':'Brief copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
+$('btn-copy').onclick=async()=>{const text=briefText(editor).trim();if(!text)return toolNotice('Generate a brief first.');await copyText(text)?toolNotice(isMessageOutput(result)?'Message copied.':'Brief copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
 $('btn-copy-questions').onclick=async()=>{const questions=result?.questions??[];if(!questions.length)return toolNotice('No open questions.');const text=questions.map((q,i)=>(i+1)+'. ['+q.priority.toUpperCase()+'] '+q.question).join('\n');await copyText(text)?toolNotice('Questions copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
 
 request.value = ''

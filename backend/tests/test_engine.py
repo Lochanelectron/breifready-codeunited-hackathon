@@ -93,3 +93,34 @@ def test_adaptive_generation_uses_one_model_call(monkeypatch):
     assert len(calls) == 1
     assert result.brief == "Hi Niyomi! I'm Sakura."
     assert result.output_kind == "message"
+
+
+def test_professional_message_detailed_length_does_not_create_new_context():
+    source = "hello niyomi\nim sakura your best friend\nbye"
+    data = AnalyzeRequest(request=source, preferences={"tone":"professional","word_limit":500})
+    review = ModelReview(output_kind="message", message_text="Hello Niyomi, I am Sakura, your best friend. " + ("Our shared projects and professional commitments are important. " * 30), requirements=[])
+    result = build_response(data, review)
+    assert result.brief == source
+    assert result.message_notice
+    assert result.output_kind == "message"
+    assert result.readiness is None
+
+def test_short_message_rejects_compact_invented_relationship():
+    data = AnalyzeRequest(request="hello niyomi im sakura your best friend bye", preferences={"tone":"professional","word_limit":500})
+    result = build_response(data, ModelReview(output_kind="message", message_text="Hello Niyomi, I am Sakura, your colleague. Goodbye.", requirements=[]))
+    assert result.brief == data.request
+    assert result.message_notice
+
+def test_professional_short_message_preserves_facts():
+    data = AnalyzeRequest(request="hello niyomi im sakura your best friend bye", preferences={"tone":"professional","word_limit":500})
+    draft = "Hello Niyomi, I am Sakura, your best friend. Goodbye."
+    result = build_response(data, ModelReview(output_kind="message", message_text=draft, requirements=[]))
+    assert result.brief == draft
+    assert result.message_notice is None
+
+def test_explicit_composition_request_is_not_treated_as_verbatim_message():
+    data = AnalyzeRequest(request="Write a birthday greeting to Maya.")
+    draft = "Happy birthday, Maya! Wishing you a wonderful day."
+    result = build_response(data, ModelReview(output_kind="message", message_text=draft, requirements=[]))
+    assert result.brief == draft
+    assert result.message_notice is None

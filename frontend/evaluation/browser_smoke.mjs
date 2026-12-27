@@ -232,4 +232,13 @@ try{
  assert.equal(await page.locator('#editable-brief').innerText(),socialResult.brief)
  assert.equal(await page.locator('#clarification-panel').isVisible(),false)
  console.log('Standalone message output and persistent history passed')
+ // Simulate a historical response lacking output_kind: the message UI should
+ // still avoid an empty project dashboard.
+ await page.evaluate(()=>{const key='briefready.public-history.v1';const rows=JSON.parse(localStorage.getItem(key));const row=rows.find(r=>r.original_request.startsWith('hello niyomi'));delete row.review.result.output_kind;row.review.result.message_notice='Original wording retained; edit it before sharing.';localStorage.setItem(key,JSON.stringify(rows))})
+ await page.reload()
+ await page.locator('#sidebar-items').getByRole('button',{name:'hello niyomi im sakura your best friend bye',exact:true}).click()
+ await page.getByRole('heading',{name:'Generated message'}).waitFor()
+ assert.equal(await page.locator('.readiness-bar-v2').isVisible(),false)
+ await page.locator('#readiness-explanation').getByText('Original wording retained; edit it before sharing.',{exact:true}).waitFor()
+ console.log('Legacy message UI and fidelity warning passed')
 }finally{await browser.close()}

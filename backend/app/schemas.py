@@ -81,6 +81,7 @@ class IntegrityIssue(StrictModel):
 
 class BriefResponse(StrictModel):
     output_kind: Literal["project", "message"] = "project"
+    message_notice: str | None = None
     original_request: str
     brief: str
     requirements: list[Requirement]

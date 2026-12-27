@@ -96,16 +96,19 @@ body > header::after {
 .v2-pill-btn:hover { border-color: var(--v2-accent); }
 .v2-pill-btn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--v2-accent); }
 #dark-mode-toggle {
-  position: relative; width: 34px; height: 19px; border-radius: 999px;
+  position: relative; width: 36px; height: 20px; border-radius: 999px;
   border: 1px solid var(--v2-ink-secondary); background: transparent;
-  padding: 0; cursor: pointer; flex-shrink: 0;
+  padding: 0; cursor: pointer; flex-shrink: 0; overflow: hidden;
 }
 #dark-mode-thumb {
-  position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%;
-  background: var(--v2-muted); transition: transform 0.18s ease, background 0.18s ease;
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--v2-muted);
+  translate: none !important;
+  transform: translateX(0) !important;
+  transition: transform 0.18s ease, background 0.18s ease;
 }
 html.dark #dark-mode-toggle { border-color: var(--v2-gold); background: var(--v2-accent); }
-html.dark #dark-mode-thumb { transform: translateX(15px); background: var(--v2-gold); }
+html.dark #dark-mode-thumb { transform: translateX(16px) !important; background: var(--v2-gold); }
 
 /* Mobile menu button */
 #mobile-sidebar-toggle {
@@ -521,3 +524,23 @@ html.dark #dark-mode-thumb { transform: translateX(15px); background: var(--v2-g
 }
 
 #clarification-panel .space-y-gutter-sm { display: flex; flex-direction: column; gap: 10px; }
+
+/* Prominent Sign in / Create account button in top header */
+.v2-auth-btn[data-guest="true"] {
+  background: var(--v2-accent) !important;
+  border-color: var(--v2-accent) !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  padding: 6px 13px !important;
+  box-shadow: 0 2px 6px rgba(25, 74, 55, 0.2);
+}
+.v2-auth-btn[data-guest="true"]:hover {
+  background: var(--v2-accent-hover) !important;
+  border-color: var(--v2-accent-hover) !important;
+}
+@media (max-width: 639px) {
+  .topbar-actions-v2 { gap: 5px; }
+  .v2-pill-btn { padding: 5px 8px; font-size: 11.5px; }
+  .v2-auth-btn[data-guest="true"] { padding: 5px 9px !important; }
+}
+

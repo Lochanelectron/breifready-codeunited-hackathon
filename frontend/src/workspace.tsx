@@ -268,9 +268,7 @@ const applyTheme = (dark: boolean) => {
   for (const c of ['bg-light-surface-container-high', 'border-light-outline']) themeToggle.classList.toggle(c, !dark)
   for (const c of ['bg-light-primary', 'border-light-primary']) themeToggle.classList.toggle(c, dark)
   const thumb = $('dark-mode-thumb').classList
-  thumb.toggle('translate-x-0.5', !dark)
   thumb.toggle('bg-light-on-surface-variant', !dark)
-  thumb.toggle('translate-x-4', dark)
   thumb.toggle('bg-light-on-primary', dark)
   try { localStorage.setItem('briefready.theme', dark ? 'dark' : 'light') } catch { /* ignore storage errors */ }
 }
@@ -386,8 +384,9 @@ $('brand-home').onclick=async(event)=>{
 $('btn-signout').onclick=async()=>{if(busy||!await flushBeforeSwitch())return;if(!guest)await signOut();location.replace('/auth.html')}
 if(guest){
   $('btn-signout').textContent='Sign in / Create account'
+  $('btn-signout').dataset.guest='true'
   request.maxLength=4000
-  for(const id of ['btn-history','btn-save','btn-attach','btn-grammar','btn-voice','btn-humanize']){
+  for(const id of ['btn-history','btn-attach','btn-grammar','btn-voice','btn-humanize']){
     const b=$<HTMLButtonElement>(id);b.disabled=true;b.title='Sign in to unlock this feature'
   }
 }
@@ -418,7 +417,6 @@ $('btn-export').onclick=()=>{
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
   const a=document.createElement('a');a.href=url;a.download='briefready.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-$('btn-copy-questions').onclick=async()=>{try{await navigator.clipboard.writeText((result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n'))}catch(e){fail(e)}}
 const dialog=$<HTMLDialogElement>('history-dialog')
 const sidebarStatus=$('sidebar-status')
 let historyLoading=false
@@ -947,12 +945,6 @@ async function showHistory(){
   finally{historyLoading=false}
 }
 $('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
-$('btn-save').onclick=async()=>{
-  if(busy||!result||!editor.innerText.trim())return
-  cancelAutoSave()
-  autoSaveSuppressed=false;dirty=true
-  await saveBrief({ silent: false })
-}
 document.body.style.visibility='visible'
 void refreshSidebar()
 

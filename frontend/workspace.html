@@ -37,16 +37,15 @@
       </div>
 
       <div class="topbar-actions-v2">
-        <span class="v2-pill-btn" aria-live="polite" style="cursor:default;">
-          <span class="dot" aria-hidden="true"></span>
-          <span id="save-status-pill">Saved</span>
-        </span>
+        <button id="btn-history" type="button" class="v2-pill-btn">History</button>
+        <button id="btn-help" type="button" class="v2-pill-btn" aria-label="Help and walkthrough">Help</button>
         <label class="v2-pill-btn" style="cursor:pointer;">
           <span class="dark-label-text">Dark mode</span>
           <button id="dark-mode-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
             <span id="dark-mode-thumb"></span>
           </button>
         </label>
+        <button id="btn-signout" type="button" class="v2-pill-btn v2-auth-btn">Sign out</button>
       </div>
     </div>
   </header>
@@ -56,10 +55,6 @@
     <span class="privacy-note-v2">AI inputs are processed by our cloud provider. Review all AI output. Signed-in briefs auto-save to private history.</span>
     <div class="account-controls">
       <span id="account-label"></span>
-      <button id="btn-help" type="button" aria-label="Help and walkthrough">Help</button>
-      <button id="btn-history" type="button">History</button>
-      <button id="btn-save" type="button">Save now</button>
-      <button id="btn-signout" type="button">Sign out</button>
     </div>
   </div>
 
@@ -111,11 +106,6 @@
           <label for="request-input" class="sr-only">Your request</label>
           <textarea id="request-input" maxlength="12000" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas..."></textarea>
 
-          <div id="starter-chips" class="starter-chips" aria-label="Sample prompts">
-            <button type="button" class="v2-chip" data-sample="portal">Vendor portal</button>
-            <button type="button" class="v2-chip" data-sample="mobile">Mobile app redesign</button>
-            <button type="button" class="v2-chip" data-sample="hackathon">Hackathon demo plan</button>
-          </div>
 
           <div id="request-error-banner" hidden role="alert" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:var(--v2-err-bg);color:var(--v2-err-fg);font-size:13px;">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
@@ -203,10 +193,6 @@
             <button id="btn-read-aloud" type="button" class="strip-icon-btn" aria-label="Read aloud" title="Read aloud">
               <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
               <span>Read aloud</span>
-            </button>
-            <button id="btn-copy-questions" type="button" class="strip-icon-btn" title="Copy clarification questions">
-              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
-              <span>Copy questions</span>
             </button>
           </div>
         </div>

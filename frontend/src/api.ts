@@ -10,6 +10,7 @@ export type Question = {
 
 export type IntegrityIssue = { field:string; message:string; evidence:string[]; question:string; choices?:string[] }
 export type BriefResponse = {
+  output_kind?: 'project' | 'message'
   original_request: string
   brief: string
   requirements: { description: string; status: 'confirmed' | 'unclear' | 'missing'; quote: string; source?: string }[]

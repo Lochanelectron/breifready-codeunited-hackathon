@@ -49,3 +49,47 @@ def test_attachment_is_reference_only(signed_in):
                       files={"file": ("notes.txt", b"Reference material", "text/plain")})
     assert res.status_code == 200
     assert res.json()["requires_confirmation"] is True
+
+
+def test_social_message_is_reusable_text_not_analysis():
+    source = "hello niyomi\nim sakura your best friend\nbye"
+    review = ModelReview(output_kind="message", message_text="Hello Niyomi! I'm Sakura, your best friend. Bye!", requirements=[])
+    result = build_response(AnalyzeRequest(request=source), review)
+    assert result.output_kind == "message"
+    assert result.brief == review.message_text
+    assert result.original_request == source
+    assert result.requirements == result.questions == result.checklist == []
+    assert result.readiness is None
+    assert result.integrity_issues == []
+
+def test_message_schema_rejects_mixed_or_empty_output():
+    import pytest
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):
+        ModelReview(output_kind="message", message_text=" ", requirements=[])
+    with pytest.raises(ValidationError):
+        ModelReview(output_kind="project", requirements=[])
+    with pytest.raises(ValidationError):
+        ModelReview(output_kind="message", message_text="Hello", requirements=[
+            item(description="Greeting", status="confirmed", source="request", quote="Hello")])
+
+def test_message_classification_cannot_bypass_explicit_conflict():
+    import pytest
+    from fastapi import HTTPException
+    source = "Build a site. Budget INR 15000. Budget INR 25000."
+    with pytest.raises(HTTPException) as error:
+        build_response(AnalyzeRequest(request=source), ModelReview(output_kind="message", message_text="Build a site.", requirements=[]))
+    assert error.value.status_code == 502
+
+def test_adaptive_generation_uses_one_model_call(monkeypatch):
+    import asyncio
+    from app import engine
+    calls = []
+    async def review(data):
+        calls.append(data)
+        return ModelReview(output_kind="message", message_text="Hi Niyomi! I'm Sakura.", requirements=[])
+    monkeypatch.setattr(engine, "analyze_model", review)
+    result = asyncio.run(engine.generate(AnalyzeRequest(request="hi niyomi im sakura")))
+    assert len(calls) == 1
+    assert result.brief == "Hi Niyomi! I'm Sakura."
+    assert result.output_kind == "message"

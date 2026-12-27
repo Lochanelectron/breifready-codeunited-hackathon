@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -47,7 +47,18 @@ class Requirement(StrictModel):
     choices: list[str] = Field(default_factory=list, max_length=8)
 
 class ModelReview(StrictModel):
-    requirements: list[Requirement] = Field(min_length=1, max_length=30)
+    output_kind: Literal["project", "message"] = "project"
+    message_text: str = Field(default="", max_length=30000)
+    requirements: list[Requirement] = Field(max_length=30)
+
+    @model_validator(mode="after")
+    def validate_output_kind(self):
+        if self.output_kind == "message":
+            if not self.message_text.strip() or self.requirements:
+                raise ValueError("A message must contain reusable text, not project requirements")
+        elif not self.requirements or self.message_text.strip():
+            raise ValueError("A project review must contain requirements, not a message draft")
+        return self
 
 class Question(StrictModel):
     question: str
@@ -69,6 +80,7 @@ class IntegrityIssue(StrictModel):
     choices: list[str] = Field(default_factory=list)
 
 class BriefResponse(StrictModel):
+    output_kind: Literal["project", "message"] = "project"
     original_request: str
     brief: str
     requirements: list[Requirement]

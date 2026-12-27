@@ -1,3 +1,4 @@
+from fastapi import HTTPException
 from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question, Requirement
 from .model import analyze_model
 from .deadlines import today, past_deadline
@@ -16,6 +17,15 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
     requirements = []
     issues = detect_issues(data)
     resolved = resolutions(data)
+    if review.output_kind == "message":
+        # Never allow a classification change to silently bypass explicit conflicts.
+        if issues or resolved:
+            raise HTTPException(502, {"code": "review_required", "message": "Competing project values require a structured review. Clarify your request or try again."})
+        text = review.message_text.strip()
+        count = len(text.split())
+        return BriefResponse(output_kind="message", original_request=data.request, brief=text,
+                             requirements=[], checklist=[], questions=[], word_count=count,
+                             exceeds_word_limit=count > data.preferences.word_limit)
     for item in review.requirements:
         # Exact quote checking is necessary, not sufficient for semantic correctness.
         sources = ([data.request] if item.source == "request" else

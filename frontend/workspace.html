@@ -22,20 +22,21 @@
     }
     [hidden] { display: none !important; }
   </style>
-<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style><link rel="stylesheet" href="/src/workspace-theme.css"><link rel="stylesheet" href="/src/season.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
+<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style><link rel="stylesheet" href="/src/workspace-theme.css"><link rel="stylesheet" href="/src/season.css"><link rel="stylesheet" href="/src/workspace-v2.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body style="visibility:hidden" class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
+  <a href="#workspace-main" class="skip-link">Skip to workspace</a>
   <!-- Application Header -->
   <header class="bg-light-surface-container-lowest border-b border-light-outline-variant shadow-[0_1px_2px_rgba(37,43,41,0.03)]">
     <div class="max-w-none mx-auto px-gutter-lg sm:px-gutter-xl min-h-14 py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
       <!-- Brand Logo & Wordmark -->
-      <a id="brand-home" href="/landing.html" aria-label="BriefReady home" class="flex items-center gap-gutter-md rounded focus-visible:outline-2 focus-visible:outline-offset-4">
+      <div class="flex items-center gap-2"><button id="mobile-sidebar-toggle" type="button" aria-label="Open saved briefs" aria-expanded="false" aria-controls="brief-sidebar"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button><a id="brand-home" href="/landing.html" aria-label="BriefReady home" class="flex items-center gap-gutter-md rounded focus-visible:outline-2 focus-visible:outline-offset-4">
         <img src="/brand/brief-ready-mark.svg" alt="" width="34" height="34" class="shrink-0">
         <div class="flex items-baseline gap-gutter-sm">
           <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tracking-tight">BriefReady</span>
           <span data-design-text-token="body-sm" class="hidden sm:inline font-body text-body-sm text-light-on-surface-variant">Intent-to-specification workspace</span>
         </div>
-      </a>
+      </a></div>
 
       <!-- Workspace controls -->
       <div class="flex items-center gap-2"><button id="btn-help" type="button" class="border rounded px-3 py-2" aria-label="Help and walkthrough">Help</button><label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container cursor-pointer select-none transition-colors duration-state-change ease-state-change">
@@ -58,9 +59,11 @@
 <!-- Main Two-Panel Workspace -->
   <main id="workspace-main" class="flex-1 w-full max-w-none mx-auto flex flex-col">
     <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
+      <div id="sidebar-backdrop" aria-hidden="true"></div>
       <aside id="brief-sidebar" class="season-card p-3">
         <div class="season-label">WORKSPACE</div>
         <button id="btn-new-brief" type="button" class="season-primary w-full rounded py-2 mt-2">+ New brief</button>
+        <div class="sidebar-search-wrap"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="sidebar-search" type="search" placeholder="Search briefs…" aria-label="Search saved briefs"></div>
         <div class="sidebar-heading"><h2>Saved briefs</h2><span id="sidebar-count">0</span></div>
         <div id="sidebar-items" class="space-y-2" aria-live="polite">Loading…</div>
         <button id="sidebar-refresh" type="button" class="season-secondary w-full rounded py-2 mt-3">Refresh history</button><p id="sidebar-status" role="status" aria-live="polite" class="text-xs mt-2"></p>
@@ -74,7 +77,7 @@
         <!-- Panel Header -->
         <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
           <div class="flex items-center gap-gutter-sm">
-            <h1 id="panel-request-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Your request</h1>
+            <h1 id="panel-request-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Your request</h1><span id="char-count" class="ml-2">0 / 12,000</span>
           </div>
           <div id="attachment-pill" hidden class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
@@ -90,6 +93,11 @@
           <label for="request-input" class="sr-only">Your request</label>
           <textarea id="request-input" maxlength="12000" class="w-full flex-1 resize-none border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 focus:outline-none leading-relaxed" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas...">We need a new internal vendor onboarding portal so procurement doesn&#39;t have to email spreadsheets back and forth anymore. It has to use our Microsoft Entra ID SSO for internal staff. When a vendor submits their security docs and W-9, it should go through a 3-step approval: Procurement first, then Security, then Finance. Also send a Slack alert to #vendor-ops whenever something happens, though we haven&#39;t decided if that&#39;s on every step or just initial submit. Need this live before Q3 audit, not sure yet how long we keep rejected vendor files or what the target review turnaround time is.</textarea>
 
+          <div id="starter-chips" class="starter-chips" aria-label="Sample prompts">
+            <button type="button" class="v2-chip" data-sample="portal">Vendor portal</button>
+            <button type="button" class="v2-chip" data-sample="mobile">Mobile app redesign</button>
+            <button type="button" class="v2-chip" data-sample="hackathon">Hackathon demo plan</button>
+          </div>
           <!-- Empty / Error Notification -->
           <div id="request-error-banner" hidden role="alert" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-cranberry-red/40 bg-light-error-container text-light-on-error-container">
             <span class="material-symbols-outlined text-[18px] text-cranberry-red shrink-0" aria-hidden="true">error</span>
@@ -127,10 +135,10 @@
           </div>
 
           <!-- COMPONENT: button-primary -->
-          <button id="btn-generate" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm h-9 px-gutter-lg rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+          <div class="flex items-center gap-2"><span class="v2-kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><button id="btn-generate" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm h-9 px-gutter-lg rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
             <span id="generate-spinner" hidden class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
             <span id="generate-label" data-design-text-token="label-lg" class="font-label text-label-lg">Generate brief</span>
-          </button>
+          </button></div>
         </footer>
       </section>
 
@@ -178,10 +186,21 @@
           </div>
         </header>
 
+        <div id="readiness-bar" aria-live="polite">
+          <div class="readiness-track" role="progressbar" aria-label="Brief readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="readiness-track">
+            <div id="readiness-fill"></div>
+          </div>
+          <div id="readiness-stats"></div>
+        </div>
         <!-- Document Content Area -->
         <div class="flex-1 flex flex-col divide-y divide-light-outline-variant">
           <!-- Professionally Formatted Editable Brief -->
           <div class="p-gutter-lg">
+            <div id="brief-empty-state" hidden>
+              <img src="/brand/mascot-waving.svg" alt="" width="84" height="98">
+              <h3>Ready when you are</h3>
+              <p>Paste rough notes on the left or pick a sample prompt. BriefReady extracts confirmed facts and flags gaps automatically.</p>
+            </div>
             <div id="editable-brief" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Editable technical brief" class="font-body text-body-md text-light-on-surface leading-relaxed focus:outline-none space-y-gutter-md w-full">
               <div class="pb-gutter-sm border-b border-light-outline-variant/60">
                 <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface mb-gutter-xs">Objective</h3>
@@ -207,6 +226,12 @@
               <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">5 items</span>
             </div>
 
+            <div class="req-filter-row" role="group" aria-label="Filter requirements by status">
+              <button type="button" class="v2-chip" data-req-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="v2-chip" data-req-filter="confirmed" aria-pressed="false">Confirmed</button>
+              <button type="button" class="v2-chip" data-req-filter="unclear" aria-pressed="false">Unclear</button>
+              <button type="button" class="v2-chip" data-req-filter="missing" aria-pressed="false">Missing</button>
+            </div>
             <ul id="requirements-list" class="space-y-gutter-xs">
               <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
                 <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Microsoft Entra ID (SSO) authentication for internal reviewers</span>

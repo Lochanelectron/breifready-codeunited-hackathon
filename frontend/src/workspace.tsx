@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { gsap } from 'gsap'
 import { getUser, signOut, historyRequest, type HistoryRow } from './auth'
 import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
 import type { Tone } from './BriefToolbar'
@@ -135,7 +136,17 @@ function renderQuestions() {
       input.type = q.field_type === 'choice' ? 'text' : q.field_type
       input.placeholder = q.choices?.join(' / ') ?? 'Your answer (optional)'
       input.maxLength = 2000
-      label.textContent = `${i + 1}. [${q.priority}] ${q.question}`
+      const meta = document.createElement('div')
+      meta.className = 'q-meta'
+      const pill = document.createElement('span')
+      pill.className = `q-priority-pill ${q.priority}`
+      pill.textContent = `${q.priority} priority`
+      const idx = document.createElement('span')
+      idx.className = 'q-index'
+      idx.textContent = `Q${i + 1} of ${questions.length}`
+      meta.append(pill, idx)
+      el.insertBefore(meta, label)
+      label.textContent = q.question
       input.oninput = () => { answers[q.question] = input.value; labelButton() }
       if (q.choices?.length) {
         const options = document.createElement('datalist')
@@ -166,6 +177,7 @@ function renderResult() {
   }
   list.replaceChildren(...(result?.requirements ?? []).map((r) => {
     const li = row.cloneNode(true) as HTMLElement
+    li.dataset.status = r.status
     const [text, badge] = Array.from(li.children) as HTMLElement[]
     const [color, icon] = styles[r.status]
     text.textContent = r.description
@@ -183,6 +195,9 @@ function renderResult() {
   $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
   $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
   words()
+  updateCharCount()
+  applyReqFilter()
+  updateReadinessBar()
   renderQuestions()
 }
 
@@ -428,8 +443,121 @@ function buildSectionLabel(text: string, withIcon: boolean) {
   return label
 }
 
+let sidebarSearchTerm = ''
+let reqFilter: 'all' | 'confirmed' | 'unclear' | 'missing' = 'all'
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const SAMPLE_PROMPTS: Record<string, string> = {
+  portal: "We need an internal vendor onboarding portal so procurement stops emailing spreadsheets. Use Microsoft Entra ID SSO for staff. Route W-9 and security docs through Procurement -> Security -> Finance. Also notify #vendor-ops in Slack, though we haven't decided if that's every step or just initial submit. Live before Q3 audit.",
+  mobile: "Redesign our daily habit tracker app for Q1 beta. Keep check-ins one-tap and support dark mode. Not sure yet if the team wants Figma mockups only or React Native code.",
+  hackathon: "Prepare a 3-minute hackathon demo for BriefReady showing inconsistency detection, grounded quotes, auto-saved history, pinned briefs, and dark mode.",
+}
+
+function updateCharCount() {
+  const el = document.getElementById('char-count')
+  if (el) el.textContent = `${request.value.length.toLocaleString()} / ${request.maxLength.toLocaleString()}`
+  const chips = document.getElementById('starter-chips')
+  if (chips) chips.hidden = request.value.trim().length > 0
+}
+request.addEventListener('input', updateCharCount)
+request.addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !busy) {
+    ev.preventDefault()
+    void run('analyze')
+  }
+})
+document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.sample ?? ''
+    if (SAMPLE_PROMPTS[key]) {
+      request.value = SAMPLE_PROMPTS[key]
+      updateCharCount()
+      request.focus()
+    }
+  })
+})
+
+function applyReqFilter() {
+  list.querySelectorAll<HTMLLIElement>('li').forEach((li) => {
+    const status = li.dataset.status ?? ''
+    li.hidden = reqFilter !== 'all' && status !== reqFilter
+  })
+}
+document.querySelectorAll<HTMLButtonElement>('[data-req-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    reqFilter = (btn.dataset.reqFilter as typeof reqFilter) || 'all'
+    document.querySelectorAll<HTMLButtonElement>('[data-req-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === btn))
+    })
+    applyReqFilter()
+  })
+})
+
+function closeMobileSidebar() {
+  document.getElementById('brief-sidebar')?.classList.remove('is-open')
+  document.getElementById('sidebar-backdrop')?.classList.remove('is-open')
+  document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', 'false')
+}
+document.getElementById('mobile-sidebar-toggle')?.addEventListener('click', () => {
+  const open = document.getElementById('brief-sidebar')?.classList.toggle('is-open') ?? false
+  document.getElementById('sidebar-backdrop')?.classList.toggle('is-open', open)
+  document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', String(open))
+})
+document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar)
+document.getElementById('sidebar-search')?.addEventListener('input', (ev) => {
+  sidebarSearchTerm = (ev.target as HTMLInputElement).value.trim().toLowerCase()
+  renderHistoryViews()
+})
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeMobileSidebar()
+})
+
+function updateReadinessBar() {
+  const fill = document.getElementById('readiness-fill')
+  const track = document.getElementById('readiness-track')
+  const stats = document.getElementById('readiness-stats')
+  const empty = document.getElementById('brief-empty-state')
+  const reqs = result?.requirements ?? []
+  if (empty) {
+    const showEmpty = !result && !editor.innerText.trim()
+    empty.hidden = !showEmpty
+    editor.hidden = showEmpty
+  }
+  if (!fill || !track || !stats) return
+  if (!reqs.length) {
+    fill.style.width = '0%'
+    track.setAttribute('aria-valuenow', '0')
+    stats.replaceChildren()
+    return
+  }
+  const c = reqs.filter(r => r.status === 'confirmed').length
+  const u = reqs.filter(r => r.status === 'unclear').length
+  const m = reqs.filter(r => r.status === 'missing').length
+  const pct = Math.round((c / reqs.length) * 100)
+  track.setAttribute('aria-valuenow', String(pct))
+  if (!prefersReducedMotion()) {
+    gsap.to(fill, { width: pct + '%', duration: 0.42, ease: 'power2.out' })
+  } else {
+    fill.style.width = pct + '%'
+  }
+  const makePill = (cls: string, label: string) => {
+    const s = document.createElement('span')
+    s.className = 'r-pill ' + cls
+    s.textContent = label
+    return s
+  }
+  stats.replaceChildren(
+    makePill('ok', `${c} confirmed`),
+    makePill('warn', `${u} unclear`),
+    makePill('err', `${m} missing`),
+  )
+}
+
 function populateHistoryContainer(container: HTMLElement, rows: HistoryRow[], sidebar: boolean) {
-  const sorted = sortHistory(rows)
+  const filtered = sidebar && sidebarSearchTerm
+    ? rows.filter(r => r.original_request.toLowerCase().includes(sidebarSearchTerm) || r.brief.toLowerCase().includes(sidebarSearchTerm))
+    : rows
+  const sorted = sortHistory(filtered)
   if (!sorted.length) {
     container.textContent = 'No saved briefs yet.'
     return
@@ -461,6 +589,7 @@ function renderHistoryViews() {
 }
 
 async function openSaved(item:HistoryRow){
+  closeMobileSidebar()
   if(busy){historyNotice('A brief is being processed. Try again when it finishes.');return}
   if((request.value.trim()||editor.innerText.trim())&&!confirm('Open this saved brief and replace the current workspace?'))return
   if(!await flushBeforeSwitch())return
@@ -824,3 +953,8 @@ document.body.style.visibility='visible'
 void refreshSidebar()
 
 initWalkthrough('workspace')
+updateCharCount()
+updateReadinessBar()
+if (!prefersReducedMotion()) {
+  gsap.from('#request-panel, #brief-panel', { y: 10, opacity: 0, duration: 0.4, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' })
+}

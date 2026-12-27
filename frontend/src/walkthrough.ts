@@ -105,7 +105,7 @@ export function initWalkthrough(page:Page){
   if(visible()||document.querySelector('dialog[open]'))return
   previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null
   fromLanding=continuation;step=start?0:-1
-  dialog.showModal();markSeen();help.classList.remove('help-first-visit');render()
+  dialog.showModal();markSeen();help?.classList.remove('help-first-visit');render()
  }
  next.addEventListener('click',()=>{
   if(step<0){markSeen();step=0;render();return}

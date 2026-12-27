@@ -175,6 +175,12 @@ function renderQuestions() {
 function renderResult() {
   lastEditAt=0
   showBrief(editor,result?.brief??'')
+  const isMessage = result?.output_kind === 'message'
+  $('brief-panel').dataset.outputKind = isMessage ? 'message' : 'project'
+  $('panel-brief-title').textContent = isMessage ? 'Generated message' : 'Generated brief'
+  editor.setAttribute('aria-label',isMessage?'Editable message':'Editable technical brief')
+  const copyLabel=$('btn-copy').querySelector('span:last-child')
+  if(copyLabel)copyLabel.textContent=isMessage?'Copy message':'Copy brief'
   const styles = {
     confirmed: ['bg-success-container text-on-success-container', 'check_circle'],
     unclear: ['bg-warning-container text-on-warning-container', 'help'],
@@ -201,8 +207,12 @@ function renderResult() {
   const summary=$('readiness-explanation')
   summary.replaceChildren()
   const readiness=result?.readiness
-  summary.hidden=!readiness
-  if(readiness){
+  summary.hidden=!readiness&&!isMessage
+  if(isMessage){
+    const title=document.createElement('strong');title.textContent='Message draft'
+    const note=document.createElement('p');note.textContent='Review the wording before sharing. Project requirements and readiness do not apply to this message.'
+    summary.append(title,note)
+  }else if(readiness){
     const title=document.createElement('strong')
     title.textContent={needs_decisions:'Decisions needed before sharing',review_recommended:'Review remaining details',ready_for_review:'Ready for human review'}[readiness.state]
     const counts=document.createElement('p');counts.textContent=readiness.essential_open+' essential · '+readiness.optional_open+' additional decisions open'
@@ -213,7 +223,7 @@ function renderResult() {
   const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
   const u=result?.requirements.filter(r=>r.status==='unclear').length??0
   const m=result?.requirements.filter(r=>r.status==='missing').length??0
-  $('review-summary').textContent=result?c+' confirmed · '+u+' unclear · '+m+' missing':'Start a brief to see its status.'
+  $('review-summary').textContent=isMessage?'Message draft · review wording':result?c+' confirmed · '+u+' unclear · '+m+' missing':'Start a brief to see its status.'
   if (count) count.textContent = `${result?.requirements.length ?? 0} items`
   $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
   $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
@@ -389,7 +399,7 @@ $('btn-read-aloud').onclick = () => {
 }
 let toastTimer:number|undefined
 function toolNotice(message:string){const toast=$('copy-toast');toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.hidden=true,3200)}
-$('btn-copy').onclick=async()=>{const text=briefText(editor).trim();if(!text)return toolNotice('Generate a brief first.');await copyText(text)?toolNotice('Brief copied.'):toolNotice('Copy unavailable. Select the brief and copy manually.')}
+$('btn-copy').onclick=async()=>{const text=briefText(editor).trim();if(!text)return toolNotice('Generate a brief first.');await copyText(text)?toolNotice(result?.output_kind==='message'?'Message copied.':'Brief copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
 $('btn-copy-questions').onclick=async()=>{const questions=result?.questions??[];if(!questions.length)return toolNotice('No open questions.');const text=questions.map((q,i)=>(i+1)+'. ['+q.priority.toUpperCase()+'] '+q.question).join('\n');await copyText(text)?toolNotice('Questions copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
 
 request.value = ''

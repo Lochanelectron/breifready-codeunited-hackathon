@@ -552,3 +552,12 @@ html.dark #dark-mode-thumb { transform: translateX(16px) !important; background:
 #readiness-explanation{margin:10px 16px;padding:12px 14px;background:var(--v2-surface-subtle);border:1px solid var(--v2-border);border-radius:7px;font-size:13px;color:var(--v2-ink)}#readiness-explanation p{margin:4px 0;color:var(--v2-muted)}#readiness-explanation ul{padding-left:18px;list-style:disc;margin:6px 0 0}#readiness-explanation li+li{margin-top:4px}
 
 .version-dialog{width:min(820px,calc(100% - 24px))}.version-dialog select{width:100%;padding:9px;border:1px solid var(--v2-border);border-radius:6px;background:var(--v2-surface);color:var(--v2-ink)}.version-details{margin-top:14px}.version-text-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.version-text-pair pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;padding:10px;border:1px solid var(--v2-border);border-radius:6px;background:var(--v2-surface-subtle);max-height:300px;overflow:auto}.version-dialog button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:640px){.version-text-pair{grid-template-columns:1fr}}
+
+/* Standalone messages have no project coverage score or requirements. */
+#brief-panel[data-output-kind="message"] .readiness-bar-v2,
+#brief-panel[data-output-kind="message"] .reqs-section-v2,
+#brief-panel[data-output-kind="message"] #clarification-panel,
+#brief-panel[data-output-kind="message"] #btn-copy-questions,
+#brief-panel[data-output-kind="message"] > footer,
+#brief-panel[data-output-kind="message"] #deliverables-wrap > h3,
+#brief-panel[data-output-kind="message"] #deliverables {display:none!important}

@@ -8,6 +8,8 @@ const supabase='https://uzyagtiblwigcgkjcsdp.supabase.co'
 const token='synthetic-browser-test-token'
 const user={id:'00000000-0000-4000-8000-000000000001',email:'synthetic@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z',is_anonymous:false}
 const source='Build a bakery website.'
+const socialSource='hello niyomi\nim sakura your best friend\nbye'
+const socialResult={output_kind:'message',original_request:socialSource,brief:"Hello Niyomi! I'm Sakura, your best friend. Bye!",requirements:[],checklist:[],questions:[],word_count:9,exceeds_word_limit:false,readiness:null}
 const result={original_request:source,brief:'- Build a bakery website.\n- Deadline: To be confirmed.',requirements:[{description:'Bakery website',status:'confirmed',quote:'bakery website',source:'request'},{description:'Deadline',status:'missing',quote:'',source:'none'}],checklist:['Build website'],questions:[{question:'What is the deadline?',priority:'high',field_type:'text',choices:[]}],word_count:9,exceeds_word_limit:false,mascot_message:null}
 let calls=0,rows=[],errors=[],posts=0,patches=0
 page.on('pageerror',e=>{if(e.message!=='Sign-in required')errors.push(e.message)})
@@ -22,7 +24,7 @@ await page.route('**/*',async route=>{
  if(url.startsWith(supabase+'/auth/v1/user')){assert.equal(req.headers().authorization,'Bearer '+token);return reply(user)}
  if(url.startsWith(supabase+'/auth/v1/logout'))return reply({})
  if(url.startsWith(api+'/api/v1/guest/rewrite')||url.startsWith(api+'/api/v1/rewrite'))return reply({text:'- Create a bakery website.\n- Deadline: To be confirmed.'})
- if(url.startsWith(api+'/api/v1/guest/analyze')){assert.equal(req.headers().authorization,undefined);assert.equal(req.postDataJSON().request,source);return reply(result)}
+ if(url.startsWith(api+'/api/v1/guest/analyze')){assert.equal(req.headers().authorization,undefined);if(req.postDataJSON().request===socialSource)return reply(socialResult);assert.equal(req.postDataJSON().request,source);return reply(result)}
  if(url.startsWith(api+'/api/v1/briefs/analyze')){assert.equal(req.headers().authorization,'Bearer '+token);assert.equal(req.postDataJSON().request,source);calls++;return reply(result)}
  if(url.startsWith(supabase+'/rest/v1/briefs')){
    assert.equal(req.headers().authorization,'Bearer '+token)
@@ -214,4 +216,20 @@ try{
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('briefready.public-history.v1'))[0].brief.includes('Deadline: To be confirmed'))
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('briefready.public-history.v1'))[0].review.revisions[0].text),'Guest revised brief')
  console.log('Public access, isolated browser history and reload-safe revisions passed')
+ await page.locator('#request-input').fill(socialSource)
+ await page.locator('#btn-generate').click()
+ await page.getByRole('heading',{name:'Generated message'}).waitFor()
+ assert.equal(await page.locator('#editable-brief').innerText(),socialResult.brief)
+ assert.equal(await page.locator('#requirements-list').locator('li').count(),0)
+ assert.equal(await page.locator('.readiness-bar-v2').isVisible(),false)
+ assert.equal(await page.locator('#clarification-panel').isVisible(),false)
+ assert.equal(await page.locator('#btn-copy-questions').isVisible(),false)
+ assert.equal(await page.locator('#readiness-explanation').innerText().then(s=>s.includes('Message draft')),true)
+ await page.locator('#sidebar-status').getByText('Saved automatically.').waitFor()
+ await page.reload()
+ await page.locator('#sidebar-items').getByRole('button',{name:'hello niyomi im sakura your best friend bye',exact:true}).click()
+ await page.getByRole('heading',{name:'Generated message'}).waitFor()
+ assert.equal(await page.locator('#editable-brief').innerText(),socialResult.brief)
+ assert.equal(await page.locator('#clarification-panel').isVisible(),false)
+ console.log('Standalone message output and persistent history passed')
 }finally{await browser.close()}

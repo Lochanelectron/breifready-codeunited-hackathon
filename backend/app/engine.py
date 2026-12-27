@@ -1,6 +1,7 @@
 from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question
 from .model import analyze_model
 from .deadlines import today, past_deadline
+from .integrity import detect_issues, affected
 
 # Fixed, context-only lines: never feed personal input into mascot copy.
 MASCOT = {
@@ -12,6 +13,7 @@ MASCOT = {
 def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
     reference = today()
     requirements = []
+    issues = detect_issues(data)
     for item in review.requirements:
         # Exact quote checking is necessary, not sufficient for semantic correctness.
         sources = ([data.request] if item.source == "request" else
@@ -31,11 +33,18 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
                 "choices": [], "description": "The supplied project deadline is in the past: " + past.isoformat(),
                 "question": "The supplied deadline (" + past.isoformat() + ") is before today (" + reference.isoformat() + "). What is the intended deadline?"
             })
+        if item.status != 'missing' and not past:
+            issue=next((i for i in issues if affected(item,i)),None)
+            if issue:
+                item=item.model_copy(update={'status':'unclear','priority':'high','question':issue.question,'field_type':'text','choices':[]})
         requirements.append(item)
     confirmed = [r for r in requirements if r.status == "confirmed"]
     unresolved = [r for r in requirements if r.status != "confirmed"]
     questions = []
     seen = set()
+    for issue in issues:
+        questions.append(Question(question=issue.question, priority='high'))
+        seen.add(issue.question.casefold())
     for r in sorted(unresolved, key=lambda r: ["high", "medium", "low"].index(r.priority)):
         key = r.question.strip().casefold()
         if key not in seen:
@@ -59,7 +68,7 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
                          checklist=[r.description for r in confirmed if r.kind == "deliverable"],
                          questions=questions, word_count=count,
                          exceeds_word_limit=count > data.preferences.word_limit,
-                         mascot_message=message)
+                         mascot_message=message, integrity_issues=issues)
 
 async def generate(data: AnalyzeRequest) -> BriefResponse:
     review = await analyze_model({

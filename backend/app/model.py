@@ -70,7 +70,7 @@ a design mockup, implementation, source files, or another deliverable. Keep exis
 and conditional requirements explicit; don't assume optional details are agreed. Choose field_type date for explicit dates,
 number for numeric answers, choice with short choices for simple alternatives, otherwise text.
 Never restrict a user to a guess; include an Other / Not sure option where relevant. If answers conflict with the
-request, mark the conflict unclear and ask for confirmation. Output JSON only."""
+request, mark the conflict unclear and ask for confirmation. Never treat an answer that changes a prior confirmed constraint as a silent replacement. Distinguish alternatives and different sub-scopes from contradictions. Ask high-priority questions for scope, budget, feasibility and deadlines; avoid generic optional questions when a brief is already actionable. Output JSON only."""
     result = await complete(system, json.dumps(data, ensure_ascii=False),
                             schema=ModelReview.model_json_schema())
     try:

@@ -5,6 +5,7 @@ import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefRespo
 import type { Tone } from './BriefToolbar'
 import Clarifications from './Clarifications'
 import { initWalkthrough } from './walkthrough'
+import { reviewChanges } from './integrity'
 import { localHistory, briefText, showBrief, copyText, formatExport, protectedFacts } from './brief-tools'
 
 const user = new URLSearchParams(location.search).get('guest')==='1' ? null : await getUser().catch(() => null)
@@ -191,6 +192,11 @@ function renderResult() {
     badge.replaceChildren(glyph,label)
     return li
   }))
+  const conflicts=$('integrity-issues')
+  conflicts.replaceChildren()
+  const issues=result?.integrity_issues??[]
+  conflicts.hidden=!issues.length
+  if(issues.length){const h=document.createElement('h3');h.textContent='Possible conflicts · review required';conflicts.append(h);for(const issue of issues){const p=document.createElement('p');p.textContent=issue.message;const q=document.createElement('small');q.textContent=issue.evidence.map(s=>'“'+s+'”').join(' ↔ ');conflicts.append(p,q)}}
   const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
   const u=result?.requirements.filter(r=>r.status==='unclear').length??0
   const m=result?.requirements.filter(r=>r.status==='missing').length??0
@@ -239,9 +245,8 @@ async function run(path: 'analyze' | 'refine') {
       preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly: false },
       ...(path === 'refine' && { answers: Object.entries(nextApproved).map(([question, answer]) => ({ question, answer })), consent_to_update: true }),
     })
-    const lost = path === 'refine' && result!.requirements.some((r) => r.status === 'confirmed' &&
-      !data.requirements.some((n) => n.status === 'confirmed' && n.description === r.description))
-    if (!(lost || (path === 'refine' && edited)) || confirm(`Replace your current brief with this?\n\n${data.brief}`)) {
+    const compare = result && (path==='refine'||result.original_request===source)
+    if (!compare || await reviewChanges(result!,data,edited)) {
       rememberUndo()
       if (path==='analyze' && result?.original_request!==source) {activeBriefId=null;activePinned=false;activePinnedAt=null}
       autoSaveSuppressed=false

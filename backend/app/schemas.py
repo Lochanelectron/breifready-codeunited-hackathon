@@ -55,6 +55,12 @@ class Question(StrictModel):
     field_type: Literal["text", "date", "number", "choice"] = "text"
     choices: list[str] = Field(default_factory=list, max_length=8)
 
+class IntegrityIssue(StrictModel):
+    field: str
+    message: str
+    evidence: list[str]
+    question: str
+
 class BriefResponse(StrictModel):
     original_request: str
     brief: str
@@ -64,6 +70,7 @@ class BriefResponse(StrictModel):
     word_count: int
     exceeds_word_limit: bool
     mascot_message: str | None = None
+    integrity_issues: list[IntegrityIssue] = Field(default_factory=list)
 
 class RewriteRequest(StrictModel):
     text: str = Field(min_length=1, max_length=12000)

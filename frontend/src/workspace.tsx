@@ -448,9 +448,9 @@ let reqFilter: 'all' | 'confirmed' | 'unclear' | 'missing' = 'all'
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SAMPLE_PROMPTS: Record<string, string> = {
-  portal: "We need an internal vendor onboarding portal so procurement stops emailing spreadsheets. Use Microsoft Entra ID SSO for staff. Route W-9 and security docs through Procurement -> Security -> Finance. Also notify #vendor-ops in Slack, though we haven't decided if that's every step or just initial submit. Live before Q3 audit.",
-  mobile: "Redesign our daily habit tracker app for Q1 beta. Keep check-ins one-tap and support dark mode. Not sure yet if the team wants Figma mockups only or React Native code.",
-  hackathon: "Prepare a 3-minute hackathon demo for BriefReady showing inconsistency detection, grounded quotes, auto-saved history, pinned briefs, and dark mode.",
+  portal: "We need an internal vendor onboarding portal so procurement stops emailing spreadsheets. Use Microsoft Entra ID SSO for internal staff. Route W-9 and security docs through Procurement -> Security -> Finance. Also notify #vendor-ops in Slack (not sure if every step or initial submit only). Live before Q3 audit.",
+  mobile: "Redesign our daily habit tracker app for Q1 beta. Keep check-ins one-tap and support dark mode. Not sure yet whether we want Figma mockups or React Native code.",
+  hackathon: "Prepare a 3-minute hackathon demo for BriefReady showing inconsistency detection, grounded quotes, auto-save history, pinning, and dark mode."
 }
 
 function updateCharCount() {
@@ -495,12 +495,14 @@ document.querySelectorAll<HTMLButtonElement>('[data-req-filter]').forEach((btn) 
 
 function closeMobileSidebar() {
   document.getElementById('brief-sidebar')?.classList.remove('is-open')
-  document.getElementById('sidebar-backdrop')?.classList.remove('is-open')
+  const bd = document.getElementById('sidebar-backdrop')
+  if (bd) bd.hidden = true
   document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', 'false')
 }
 document.getElementById('mobile-sidebar-toggle')?.addEventListener('click', () => {
   const open = document.getElementById('brief-sidebar')?.classList.toggle('is-open') ?? false
-  document.getElementById('sidebar-backdrop')?.classList.toggle('is-open', open)
+  const bd = document.getElementById('sidebar-backdrop')
+  if (bd) bd.hidden = !open
   document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', String(open))
 })
 document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar)
@@ -516,8 +518,10 @@ function updateReadinessBar() {
   const fill = document.getElementById('readiness-fill')
   const track = document.getElementById('readiness-track')
   const stats = document.getElementById('readiness-stats')
+  const reqCount = document.getElementById('req-count')
   const empty = document.getElementById('brief-empty-state')
   const reqs = result?.requirements ?? []
+  if (reqCount) reqCount.textContent = `${reqs.length} ${reqs.length === 1 ? 'item' : 'items'}`
   if (empty) {
     const showEmpty = !result && !editor.innerText.trim()
     empty.hidden = !showEmpty
@@ -536,7 +540,7 @@ function updateReadinessBar() {
   const pct = Math.round((c / reqs.length) * 100)
   track.setAttribute('aria-valuenow', String(pct))
   if (!prefersReducedMotion()) {
-    gsap.to(fill, { width: pct + '%', duration: 0.42, ease: 'power2.out' })
+    gsap.to(fill, { width: pct + '%', duration: 0.4, ease: 'power2.out' })
   } else {
     fill.style.width = pct + '%'
   }
@@ -955,6 +959,3 @@ void refreshSidebar()
 initWalkthrough('workspace')
 updateCharCount()
 updateReadinessBar()
-if (!prefersReducedMotion()) {
-  gsap.from('#request-panel, #brief-panel', { y: 10, opacity: 0, duration: 0.4, stagger: 0.06, ease: 'power2.out', clearProps: 'transform,opacity' })
-}

@@ -10,9 +10,9 @@ const landing:Step[]=[
 const workspace:Step[]=[
  {target:'#panel-request-title',title:'Start with your own words',body:'Type or paste your request in this panel. Include the goal, budget, constraints and deadline if you know them.'},
  {target:'#btn-generate',title:'Generate, attach or dictate',body:'Generate brief starts the review. You can also attach documents or images, dictate a request and fix grammar using the controls beside it.'},
- {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; you can humanize the wording.'},
- {target:'#requirements-list',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes and checklist in the results panel. Unknowns are not assumed.'},
- {target:'#clarification-panel',title:'Resolve the important questions',body:'Answer what you know in the questions panel or popup. Skip what you do not know and approve an update only when ready. Your answers guide the revised brief.'},
+ {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; Versions compares saved revisions and restores earlier ones without losing the current work.'},
+ {target:'#requirements-list',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes, conflict notices, readiness explanation and checklist. Unknowns are not assumed.'},
+ {target:'#clarification-panel',title:'Resolve the important questions',body:'Answer essential decisions first, then optional details if useful. Resolve competing values explicitly and approve an update only when ready. Your answers guide the revised brief.'},
  {target:'#brief-sidebar',title:'Return to your work',body:'Briefs save automatically in your browser, or in private cloud history if signed in. Open, pin or delete them here. Use Save now to retry a save. Use Help to replay this tour any time.'}
 ]
 function readSeen(){try{return localStorage.getItem(key)==='seen'}catch{return false}}
@@ -39,12 +39,11 @@ export function initWalkthrough(page:Page){
  const head=arrow.querySelector<SVGPathElement>('.tour-arrowhead')!
  const next=get<HTMLButtonElement>('#tour-next'),back=get<HTMLButtonElement>('#tour-back'),skip=get<HTMLButtonElement>('#tour-skip')
  let step=-1,fromLanding=incoming,previousFocus:HTMLElement|null=null,frame=0,queued=false
- let memorySeen=false
  const visible=()=>dialog.open
  const total=()=>page==='landing'||fromLanding?8:6
  const number=()=>page==='workspace'&&fromLanding?step+3:step+1
  function finish(){
-  markSeen();memorySeen=true
+  markSeen()
   cancelAnimationFrame(frame);queued=false
   if(dialog.open)dialog.close()
  }
@@ -106,12 +105,12 @@ export function initWalkthrough(page:Page){
   if(visible()||document.querySelector('dialog[open]'))return
   previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null
   fromLanding=continuation;step=start?0:-1
-  dialog.showModal();render()
+  dialog.showModal();markSeen();help?.classList.remove('help-first-visit');render()
  }
  next.addEventListener('click',()=>{
-  if(step<0){markSeen();memorySeen=true;step=0;render();return}
+  if(step<0){markSeen();step=0;render();return}
   if(step<steps.length-1){step++;render();return}
-  if(page==='landing'){markSeen();memorySeen=true;location.assign('/workspace.html?guest=1&tour=continue');return}
+  if(page==='landing'){markSeen();location.assign('/workspace.html?guest=1&tour=continue');return}
   finish()
  })
  back.addEventListener('click',()=>{if(step>0){step--;render()}})
@@ -122,5 +121,5 @@ export function initWalkthrough(page:Page){
  window.addEventListener('resize',schedule,{passive:true})
  window.addEventListener('scroll',schedule,{passive:true})
  if(incoming){markSeen();open(true,true)}
- else if(!readSeen()&&!memorySeen)open(false)
+ else if(!readSeen())help.classList.add('help-first-visit')
 }

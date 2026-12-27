@@ -32,3 +32,9 @@ html.dark #tour-description,html.dark .tour-count,html.dark .tour-kicker{color:#
 html.dark .tour-actions button:not(.tour-primary){color:#e1eadf;border-color:#6d836f}
 @media(max-width:480px){.tour-card{padding:13px;width:min(326px,calc(100% - 24px))}.tour-mascot{width:44px;height:52px}#tour-title{font-size:19px}.tour-actions button{min-height:44px}#tour-description{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.tour-arrow *{animation:none!important;stroke-dasharray:none!important;stroke-dashoffset:0!important}.tour-progress span{transition:none}}
+
+/* First visit: a gentle gold pulse, with a static invitation for reduced motion. */
+#btn-help.help-first-visit{border-color:#b37b31!important;outline:2px solid #b37b31;outline-offset:2px;animation:help-invitation 1.6s ease-in-out infinite}
+@keyframes help-invitation{0%,100%{outline-color:#b37b31;box-shadow:0 0 0 0 #b37b3100}50%{outline-color:#e7b769;box-shadow:0 0 0 5px #e7b76555}}
+#btn-help.help-first-visit:focus-visible{animation:none;outline:3px solid #b37b31;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){#btn-help.help-first-visit{animation:none}}

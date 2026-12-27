@@ -451,6 +451,7 @@ function populateHistoryContainer(container: HTMLElement, rows: HistoryRow[], si
 }
 
 function renderHistoryViews() {
+  closeBriefMenu()
   if (guest) return
   $('sidebar-count').textContent = String(historyRows.length)
   populateHistoryContainer($('sidebar-items'), historyRows, true)
@@ -527,7 +528,7 @@ async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
   if(guest||busy||savingBrief||historyDeleting||historyLoading||historyPinningId){historyNotice('History is busy. Please try again.');return}
   if(!confirm('Permanently delete this saved brief? Your current editor will not be cleared.'))return
   if(!await flushBeforeSwitch())return
-  historyDeleting=true;button.disabled=true;button.textContent='Deleting…'
+  historyDeleting=true;button.disabled=true
   historyNotice('Deleting saved brief…')
   try{
     const deleted=await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id))
@@ -547,56 +548,175 @@ async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
   }catch(e){
     historyNotice(e instanceof Error?e.message:'Could not delete saved brief.')
     if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
-  }finally{historyDeleting=false;button.disabled=false;button.textContent='Delete'}
+  }finally{historyDeleting=false;button.disabled=false}
 }
+
+let openMenuEl: HTMLElement | null = null
+let openMenuTrigger: HTMLButtonElement | null = null
+let openMenuId: string | null = null
+
+function closeBriefMenu() {
+  if (openMenuEl) {
+    openMenuEl.remove()
+    openMenuEl = null
+  }
+  if (openMenuTrigger) {
+    openMenuTrigger.setAttribute('aria-expanded', 'false')
+    openMenuTrigger = null
+  }
+  openMenuId = null
+}
+
+function positionBriefMenu(menu: HTMLElement, trigger: HTMLButtonElement) {
+  const rect = trigger.getBoundingClientRect()
+  const menuW = menu.offsetWidth || 150
+  const menuH = menu.offsetHeight || 84
+  let left = rect.right - menuW
+  if (left < 8) left = 8
+  if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8
+  let top = rect.bottom + 4
+  if (top + menuH > window.innerHeight - 8 && rect.top - menuH - 4 >= 8) {
+    top = rect.top - menuH - 4
+  }
+  menu.style.left = `${Math.round(left)}px`
+  menu.style.top = `${Math.round(top)}px`
+}
+
+function toggleBriefMenu(item: HistoryRow, trigger: HTMLButtonElement) {
+  const pinned = isPinned(item)
+  if (openMenuId === item.id && openMenuTrigger === trigger) {
+    closeBriefMenu()
+    return
+  }
+  closeBriefMenu()
+
+  const menu = document.createElement('div')
+  menu.className = 'saved-brief-menu'
+  menu.setAttribute('role', 'menu')
+  menu.setAttribute('aria-label', 'Brief actions')
+
+  const pinItem = document.createElement('button')
+  pinItem.type = 'button'
+  pinItem.className = 'menu-item-pin'
+  pinItem.setAttribute('role', 'menuitem')
+  const pinIcon = document.createElement('span')
+  pinIcon.className = 'material-symbols-outlined'
+  pinIcon.setAttribute('aria-hidden', 'true')
+  pinIcon.textContent = 'push_pin'
+  const pinLabel = document.createElement('span')
+  pinLabel.textContent = pinned ? 'Unpin' : 'Pin'
+  pinItem.append(pinIcon, pinLabel)
+  pinItem.onclick = (ev) => {
+    ev.stopPropagation()
+    closeBriefMenu()
+    void togglePin(item, trigger)
+  }
+
+  const delItem = document.createElement('button')
+  delItem.type = 'button'
+  delItem.className = 'menu-item-delete'
+  delItem.setAttribute('role', 'menuitem')
+  const delIcon = document.createElement('span')
+  delIcon.className = 'material-symbols-outlined'
+  delIcon.setAttribute('aria-hidden', 'true')
+  delIcon.textContent = 'delete'
+  const delLabel = document.createElement('span')
+  delLabel.textContent = 'Delete'
+  delItem.append(delIcon, delLabel)
+  delItem.onclick = (ev) => {
+    ev.stopPropagation()
+    closeBriefMenu()
+    void deleteSaved(item, trigger)
+  }
+
+  menu.append(pinItem, delItem)
+  const host = dialog.open ? dialog : document.body
+  host.append(menu)
+  positionBriefMenu(menu, trigger)
+  trigger.setAttribute('aria-expanded', 'true')
+  openMenuEl = menu
+  openMenuTrigger = trigger
+  openMenuId = item.id
+  pinItem.focus({ preventScroll: true })
+}
+
+document.addEventListener('click', (ev) => {
+  if (!openMenuEl) return
+  const target = ev.target as Node | null
+  if (target && (openMenuEl.contains(target) || openMenuTrigger?.contains(target))) return
+  closeBriefMenu()
+})
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && openMenuEl) {
+    const trigger = openMenuTrigger
+    closeBriefMenu()
+    trigger?.focus({ preventScroll: true })
+  }
+})
+window.addEventListener('resize', closeBriefMenu)
+document.addEventListener('scroll', closeBriefMenu, true)
 
 function savedEntry(item:HistoryRow,sidebar:boolean){
   const pinned = isPinned(item)
   const active = item.id === activeBriefId
   const entry=document.createElement('div')
   entry.className = [
-    sidebar ? 'sidebar-entry' : 'border rounded p-3 space-y-2',
+    sidebar ? 'sidebar-entry' : 'history-dialog-entry',
     pinned ? 'is-pinned' : '',
     active ? 'is-active' : '',
   ].filter(Boolean).join(' ')
   if (active) entry.setAttribute('aria-current', 'true')
 
-  const head = document.createElement('div')
-  head.className = 'saved-brief-head'
+  const fullTitle = item.original_request.trim().replace(/\s+/g, ' ')
+  const dateText = new Date(item.created_at).toLocaleDateString()
   const title=document.createElement('button')
   title.type='button'
   title.className='saved-brief-title'
-  title.textContent=item.original_request.slice(0,sidebar?80:100)
-  title.onclick=()=>openSaved(item)
-  head.append(title)
+  title.textContent = fullTitle.slice(0, sidebar ? 60 : 100)
+  title.title = `${fullTitle.slice(0, 140)} · ${dateText}`
+  title.onclick = () => {
+    closeBriefMenu()
+    openSaved(item)
+  }
+
+  if (sidebar) {
+    entry.append(title)
+  } else {
+    const meta = document.createElement('div')
+    meta.className = 'saved-brief-meta'
+    const date = document.createElement('small')
+    date.textContent = dateText
+    meta.append(title, date)
+    entry.append(meta)
+  }
+
   if (pinned) {
     const pinIcon = document.createElement('span')
     pinIcon.className = 'material-symbols-outlined saved-brief-pin-icon'
     pinIcon.setAttribute('aria-hidden', 'true')
+    pinIcon.title = 'Pinned'
     pinIcon.textContent = 'push_pin'
-    head.append(pinIcon)
+    entry.append(pinIcon)
   }
 
-  const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
-  const actions=document.createElement('div');actions.className='saved-brief-actions'
-  const open=document.createElement('button');open.type='button';open.className='season-secondary';open.textContent='Open';open.onclick=()=>openSaved(item)
-  const pin=document.createElement('button')
-  pin.type='button'
-  pin.className='saved-brief-pin'
-  pin.setAttribute('aria-pressed', String(pinned))
-  pin.setAttribute('aria-label', pinned ? 'Unpin brief' : 'Pin brief')
-  pin.title = pinned ? 'Unpin brief' : 'Pin brief'
-  const pinBtnIcon = document.createElement('span')
-  pinBtnIcon.className = 'material-symbols-outlined'
-  pinBtnIcon.setAttribute('aria-hidden', 'true')
-  pinBtnIcon.textContent = 'push_pin'
-  const pinBtnText = document.createElement('span')
-  pinBtnText.textContent = pinned ? 'Unpin' : 'Pin'
-  pin.append(pinBtnIcon, pinBtnText)
-  pin.onclick=()=>void togglePin(item, pin)
-
-  const del=document.createElement('button');del.type='button';del.className='saved-brief-delete';del.textContent='Delete';del.onclick=()=>void deleteSaved(item,del)
-  actions.append(open,pin,del);entry.append(head,date,actions);return entry
+  const more = document.createElement('button')
+  more.type = 'button'
+  more.className = 'saved-brief-more'
+  more.setAttribute('aria-haspopup', 'menu')
+  more.setAttribute('aria-expanded', 'false')
+  more.setAttribute('aria-label', 'More options')
+  more.title = 'More options'
+  const moreIcon = document.createElement('span')
+  moreIcon.className = 'material-symbols-outlined'
+  moreIcon.setAttribute('aria-hidden', 'true')
+  moreIcon.textContent = 'more_vert'
+  more.append(moreIcon)
+  more.onclick = (ev) => {
+    ev.stopPropagation()
+    toggleBriefMenu(item, more)
+  }
+  entry.append(more)
+  return entry
 }
 
 async function flushBeforeSwitch():Promise<boolean>{

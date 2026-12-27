@@ -11,6 +11,7 @@ export type Question = {
 export type IntegrityIssue = { field:string; message:string; evidence:string[]; question:string; choices?:string[] }
 export type BriefResponse = {
   output_kind?: 'project' | 'message'
+  message_notice?: string | null
   original_request: string
   brief: string
   requirements: { description: string; status: 'confirmed' | 'unclear' | 'missing'; quote: string; source?: string }[]
@@ -21,6 +22,14 @@ export type BriefResponse = {
   integrity_issues?: IntegrityIssue[]
   readiness?: {state:'needs_decisions'|'review_recommended'|'ready_for_review';essential_open:number;optional_open:number;reasons:string[]}
   mascot_message?: string | null
+}
+
+// Older saved records or an older response may omit the kind. A generated
+// project review always has requirements; do not infer message for explicit projects.
+export function isMessageOutput(result: BriefResponse | null | undefined): boolean {
+  if(!result)return false
+  if(result.output_kind)return result.output_kind==='message'
+  return !!result.brief.trim()&&!result.requirements.length&&!result.questions.length&&!result.checklist.length&&!result.readiness&&!result.integrity_issues?.length
 }
 
 export type Body = {

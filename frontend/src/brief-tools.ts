@@ -1,5 +1,5 @@
 import type { HistoryRow } from './auth'
-import type { BriefResponse } from './api'
+import { isMessageOutput, type BriefResponse } from './api'
 const storage='briefready.public-history.v1'
 export async function localHistory(method='GET',query='',body?:unknown):Promise<HistoryRow[]>{
  const rows:HistoryRow[]=JSON.parse(localStorage.getItem(storage)??'[]')
@@ -27,7 +27,7 @@ export function protectedFacts(before:string,after:string):boolean{
  return !!after.trim()&&tokens(before)===tokens(after)
 }
 export function formatExport(text:string,result:BriefResponse|null,approved:Record<string,string>):string{
- if(result?.output_kind==='message')return text+'\n'
+ if(isMessageOutput(result))return text+'\n'
  const section=(title:string,content:string)=>title+'\n'+'─'.repeat(title.length)+'\n'+(content.trim()||'None recorded.')+'\n\n'
  return 'BRIEFREADY | PROJECT BRIEF\n'+'═'.repeat(40)+'\nExported '+new Date().toISOString().slice(0,10)+'\nReview before sharing.\n\n'+
  section('01  PROJECT BRIEF',text)+

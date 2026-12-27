@@ -27,6 +27,11 @@ def guest_scope(request: Request) -> str:
     digest=hmac.new(secret.encode(),("briefready-guest-v1:"+normalized).encode(),hashlib.sha256).hexdigest()
     return "guest:"+digest
 
+def require_guest(request: Request) -> str:
+    if os.getenv('GUEST_TEXT_ENABLED') != 'true':
+        raise HTTPException(403, 'Public trial is currently disabled.')
+    return guest_scope(request)
+
 def config():
     url=os.getenv("SUPABASE_URL","").rstrip("/")
     secret=os.getenv("SUPABASE_SERVER_SECRET","")
@@ -47,7 +52,7 @@ async def call_reservation(scope, daily, minute):
 
 async def reserve_ai_slot(user_id: str, *, guest: bool=False) -> None:
     try:
-        daily=5 if guest else int(os.getenv("AI_PER_USER_DAILY_LIMIT","50"))
+        daily=int(os.getenv('AI_GUEST_DAILY_LIMIT','20')) if guest else int(os.getenv("AI_PER_USER_DAILY_LIMIT","50"))
         minute=int(os.getenv("AI_PER_USER_MINUTE_LIMIT","2"))
         if min(daily,minute)<1 or guest and not user_id.startswith("guest:"):
             raise ValueError("Invalid limits")
@@ -55,7 +60,7 @@ async def reserve_ai_slot(user_id: str, *, guest: bool=False) -> None:
         result=await call_reservation(scope,daily,minute)
         if result=="daily":
             if guest:
-                raise error(429,"guest_daily_limit","This network has used its 5 guest AI requests for today. Sign in for more, or try again after the daily reset.")
+                raise error(429,"guest_daily_limit",f"This network has used its {daily} public AI requests for today. Try again after the daily reset.")
             raise error(429,"account_daily_limit",f"You have used your {daily} AI requests for today. Try again after the daily reset.")
         if result=="minute":
             raise error(429,"personal_minute_limit",f"Your limit is {minute} AI requests per 60 seconds. Wait a moment before trying again.")

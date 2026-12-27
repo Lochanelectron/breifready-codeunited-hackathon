@@ -5,15 +5,15 @@ type Step = {target:string; title:string; body:string}
 const key='briefready.walkthrough.v1'
 const landing:Step[]=[
  {target:'.intro',title:'From request to clear brief',body:'BriefReady turns rough instructions into a structured brief with evidence, open questions and a deliverables checklist. Try the sample on the right without using AI.'},
- {target:'.intro .actions',title:'Choose how to start',body:'Try the text workflow as a guest, or sign in for voice, attachments and private history. Next opens a guest workspace for this tour; it does not sign you out.'}
+ {target:'.intro .actions',title:'Choose how to start',body:'Open the workspace without an account. Optional sign-in enables private cloud history.'}
 ]
 const workspace:Step[]=[
  {target:'#panel-request-title',title:'Start with your own words',body:'Type or paste your request in this panel. Include the goal, budget, constraints and deadline if you know them.'},
- {target:'#btn-generate',title:'Generate, attach or dictate',body:'Generate brief starts the review. Signed-in users can also attach documents or images, dictate a request and fix grammar using the controls beside it.'},
- {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; signed-in users can humanize the wording.'},
+ {target:'#btn-generate',title:'Generate, attach or dictate',body:'Generate brief starts the review. You can also attach documents or images, dictate a request and fix grammar using the controls beside it.'},
+ {target:'#panel-brief-title',title:'Make the brief your own',body:'Edit the output, choose tone and length, read it aloud, copy or export it. Undo restores your previous edit; you can humanize the wording.'},
  {target:'#requirements-list',title:'Check the evidence',body:'Requirements are marked Confirmed, Unclear or Missing. Read the supporting quotes and checklist in the results panel. Unknowns are not assumed.'},
  {target:'#clarification-panel',title:'Resolve the important questions',body:'Answer what you know in the questions panel or popup. Skip what you do not know and approve an update only when ready. Your answers guide the revised brief.'},
- {target:'#brief-sidebar',title:'Return to your work',body:'Signed-in briefs save automatically. Open, pin or delete saved briefs here, or use Save now to retry a save. Guests cannot store private history. Use Help to replay this tour any time.'}
+ {target:'#brief-sidebar',title:'Return to your work',body:'Briefs save automatically in your browser, or in private cloud history if signed in. Open, pin or delete them here. Use Save now to retry a save. Use Help to replay this tour any time.'}
 ]
 function readSeen(){try{return localStorage.getItem(key)==='seen'}catch{return false}}
 function markSeen(){try{localStorage.setItem(key,'seen')}catch{/* Storage can be unavailable in private browsing. */}}

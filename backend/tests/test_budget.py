@@ -11,6 +11,7 @@ def configured(monkeypatch):
     monkeypatch.setenv("SUPABASE_SERVER_SECRET","sb_secret_test")
     monkeypatch.delenv("AI_PER_USER_DAILY_LIMIT",raising=False)
     monkeypatch.delenv("AI_PER_USER_MINUTE_LIMIT",raising=False)
+    monkeypatch.delenv("AI_GUEST_DAILY_LIMIT",raising=False)
 
 def test_fail_closed(monkeypatch):
     monkeypatch.delenv("SUPABASE_SERVER_SECRET",raising=False)
@@ -33,7 +34,7 @@ def test_reservation(configured,monkeypatch,answer,status,code):
 
 def test_guest_budget(configured,monkeypatch):
     async def call(scope,daily,minute):
-        assert scope=="guest:"+"a"*64 and daily==5 and minute==2
+        assert scope=="guest:"+"a"*64 and daily==20 and minute==2
         return "daily"
     monkeypatch.setattr(budget,"call_reservation",call)
     with pytest.raises(HTTPException) as e: asyncio.run(budget.reserve_ai_slot("guest:"+"a"*64,guest=True))

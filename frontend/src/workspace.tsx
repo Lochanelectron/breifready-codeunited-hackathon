@@ -1,13 +1,16 @@
 import { createRoot } from 'react-dom/client'
-import { getUser, signOut, historyRequest, type HistoryRow } from './auth'
+import { gsap } from 'gsap'
+import { getUser, signOut, historyRequest as cloudHistory, type HistoryRow } from './auth'
 import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefResponse } from './api'
 import type { Tone } from './BriefToolbar'
 import Clarifications from './Clarifications'
 import { initWalkthrough } from './walkthrough'
+import { localHistory, briefText, showBrief, copyText, formatExport, protectedFacts } from './brief-tools'
 
-const guest = new URLSearchParams(location.search).get('guest')==='1'
-const user = guest ? null : await getUser().catch(() => null)
-if (!guest && !user) { location.replace('/auth.html'); throw new Error('Sign-in required') }
+const user = new URLSearchParams(location.search).get('guest')==='1' ? null : await getUser().catch(() => null)
+const guest = !user
+if(guest){const u=new URL(location.href);u.searchParams.set('guest','1');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}
+const historyRequest = guest ? localHistory : cloudHistory
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const request = $<HTMLTextAreaElement>('request-input')
 const editor = $('editable-brief')
@@ -18,7 +21,7 @@ const file = $<HTMLInputElement>('file-input')
 
 // keep one row and one question card as templates, then remove the demo content
 const row = list.querySelector('li')!.cloneNode(true) as HTMLElement
-const count = list.previousElementSibling?.querySelector('span:last-child')
+const count = $('req-count')
 const questionBox = $('clarification-panel').querySelector<HTMLElement>('.space-y-gutter-sm')!
 const card = questionBox.firstElementChild!.cloneNode(true) as HTMLElement
 
@@ -35,6 +38,8 @@ type UndoSnapshot = {
   text: string
   approved: Record<string,string>
   context: string
+  requestText: string
+  pendingAnswers: Record<string,string>
   activeBriefId: string | null
   activePinned: boolean
   activePinnedAt: string | null
@@ -53,6 +58,7 @@ let activeBriefId: string | null = null
 let activePinned = false
 let activePinnedAt: string | null = null
 let previous: UndoSnapshot | null = null
+const undoStack: UndoSnapshot[]=[]
 let historyRows: HistoryRow[] = []
 let autoSaveTimer: number | null = null
 let savingBrief = false
@@ -63,13 +69,15 @@ let autoSaveSuppressed = false
 const rememberUndo = () => {
   previous = {
     result,
-    text: editor.innerText,
+    text: briefText(editor),
+    requestText:request.value,pendingAnswers:{...answers},
     approved: { ...approved },
     context: reviewedContext,
     activeBriefId,
     activePinned,
     activePinnedAt,
   }
+  undoStack.push(previous);if(undoStack.length>20)undoStack.shift()
 }
 
 const cancelAutoSave = () => {
@@ -104,7 +112,7 @@ const fail = (e: unknown) => {
   $('request-error-banner').hidden = false
 }
 const words = () => {
-  const n = editor.innerText.match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*/gu)?.length ?? 0
+  const n = briefText(editor).match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*/gu)?.length ?? 0
   $('word-count').textContent = `${n} ${n === 1 ? 'word' : 'words'}`
 }
 
@@ -135,7 +143,17 @@ function renderQuestions() {
       input.type = q.field_type === 'choice' ? 'text' : q.field_type
       input.placeholder = q.choices?.join(' / ') ?? 'Your answer (optional)'
       input.maxLength = 2000
-      label.textContent = `${i + 1}. [${q.priority}] ${q.question}`
+      const meta = document.createElement('div')
+      meta.className = 'q-meta'
+      const pill = document.createElement('span')
+      pill.className = `q-priority-pill ${q.priority}`
+      pill.textContent = `${q.priority} priority`
+      const idx = document.createElement('span')
+      idx.className = 'q-index'
+      idx.textContent = `Q${i + 1} of ${questions.length}`
+      meta.append(pill, idx)
+      el.insertBefore(meta, label)
+      label.textContent = q.question
       input.oninput = () => { answers[q.question] = input.value; labelButton() }
       if (q.choices?.length) {
         const options = document.createElement('datalist')
@@ -153,12 +171,7 @@ function renderQuestions() {
 }
 
 function renderResult() {
-  editor.replaceChildren(...(result?.brief.split(/\n{2,}/) ?? []).map((text) => {
-    const p = document.createElement('p')
-    p.className = 'whitespace-pre-wrap'
-    p.textContent = text
-    return p
-  }))
+  showBrief(editor,result?.brief??'')
   const styles = {
     confirmed: ['bg-success-container text-on-success-container', 'check_circle'],
     unclear: ['bg-warning-container text-on-warning-container', 'help'],
@@ -166,6 +179,7 @@ function renderResult() {
   }
   list.replaceChildren(...(result?.requirements ?? []).map((r) => {
     const li = row.cloneNode(true) as HTMLElement
+    li.dataset.status = r.status
     const [text, badge] = Array.from(li.children) as HTMLElement[]
     const [color, icon] = styles[r.status]
     text.textContent = r.description
@@ -183,11 +197,14 @@ function renderResult() {
   $('deliverables').replaceChildren(...(result?.checklist??[]).map(t=>{const li=document.createElement('li');li.textContent=t;return li}))
   $('length-warning').textContent=result?.exceeds_word_limit?'The generated brief exceeds your selected word limit. Review or edit it.':''
   words()
+  updateCharCount()
+  applyReqFilter()
+  updateReadinessBar()
   renderQuestions()
 }
 
 function scheduleAutoSave() {
-  if (guest || autoSaveSuppressed || !result || !editor.innerText.trim()) return
+  if (autoSaveSuppressed || !result || !briefText(editor).trim()) return
   dirty = true
   cancelAutoSave()
   autoSaveTimer = window.setTimeout(() => {
@@ -233,7 +250,7 @@ async function run(path: 'analyze' | 'refine') {
       if (path === 'analyze') { answers = {}; popup = true }
       renderResult()
       renderPopup()
-      shouldAutoSave = !guest
+      shouldAutoSave = true
     }
   } catch (e) {
     fail(e)
@@ -253,9 +270,7 @@ const applyTheme = (dark: boolean) => {
   for (const c of ['bg-light-surface-container-high', 'border-light-outline']) themeToggle.classList.toggle(c, !dark)
   for (const c of ['bg-light-primary', 'border-light-primary']) themeToggle.classList.toggle(c, dark)
   const thumb = $('dark-mode-thumb').classList
-  thumb.toggle('translate-x-0.5', !dark)
   thumb.toggle('bg-light-on-surface-variant', !dark)
-  thumb.toggle('translate-x-4', dark)
   thumb.toggle('bg-light-on-primary', dark)
   try { localStorage.setItem('briefready.theme', dark ? 'dark' : 'light') } catch { /* ignore storage errors */ }
 }
@@ -269,6 +284,7 @@ $('btn-answer-questions').onclick = () => {
   popup = true
   renderPopup()
 }
+editor.addEventListener('beforeinput',()=>{if(!edited)rememberUndo()})
 editor.oninput = () => { edited = true; words(); scheduleAutoSave() }
 editor.addEventListener('paste',event=>{
   event.preventDefault()
@@ -348,62 +364,54 @@ $('btn-voice').onclick = async () => {
 
 $('btn-read-aloud').onclick = () => {
   if (speechSynthesis.speaking) return speechSynthesis.cancel()
-  speechSynthesis.speak(new SpeechSynthesisUtterance(editor.innerText))
+  speechSynthesis.speak(new SpeechSynthesisUtterance(briefText(editor)))
 }
-$('btn-copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(editor.innerText)
-    $('copy-toast').hidden = false
-    setTimeout(() => { $('copy-toast').hidden = true }, 1600)
-  } catch { fail(new Error('Copy failed.')) }
-}
+let toastTimer:number|undefined
+function toolNotice(message:string){const toast=$('copy-toast');toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>toast.hidden=true,3200)}
+$('btn-copy').onclick=async()=>{const text=briefText(editor).trim();if(!text)return toolNotice('Generate a brief first.');await copyText(text)?toolNotice('Brief copied.'):toolNotice('Copy unavailable. Select the brief and copy manually.')}
+$('btn-copy-questions').onclick=async()=>{const questions=result?.questions??[];if(!questions.length)return toolNotice('No open questions.');const text=questions.map((q,i)=>(i+1)+'. ['+q.priority.toUpperCase()+'] '+q.question).join('\n');await copyText(text)?toolNotice('Questions copied.'):toolNotice('Copy unavailable. Select and copy manually.')}
 
 request.value = ''
-renderResult()
 
-$('account-label').textContent=guest?'Guest trial · 5 AI requests/day per network · Text only':'Signed in as '+user?.email
+$('account-label').textContent=guest?'Public workspace · History stored in this browser':'Signed in as '+user?.email
 $('brand-home').onclick=async(event)=>{
  event.preventDefault()
  if(busy||!await flushBeforeSwitch())return
- if((request.value.trim()||editor.innerText.trim())&&!confirm('Return to the cover page? Save or export any unsaved work first. Your sign-in will stay active.'))return
+ if((request.value.trim()||briefText(editor).trim())&&!confirm('Return to the cover page? Save or export any unsaved work first. Your sign-in will stay active.'))return
  location.assign('/landing.html')
 }
 $('btn-signout').onclick=async()=>{if(busy||!await flushBeforeSwitch())return;if(!guest)await signOut();location.replace('/auth.html')}
-if(guest){
-  $('btn-signout').textContent='Sign in / Create account'
-  request.maxLength=4000
-  for(const id of ['btn-history','btn-save','btn-attach','btn-grammar','btn-voice','btn-humanize']){
-    const b=$<HTMLButtonElement>(id);b.disabled=true;b.title='Sign in to unlock this feature'
-  }
-}
+if(guest){$('btn-signout').textContent='Optional sign in';$('btn-signout').dataset.guest='true'}
 $('btn-humanize').onclick=async()=>{
-  if(busy||!editor.innerText.trim()||!await flushBeforeSwitch())return
+  if(busy||!briefText(editor).trim()||!await flushBeforeSwitch())return
+  $('btn-humanize').textContent='Humanizing…';$<HTMLButtonElement>('btn-humanize').disabled=true
   busy=generate.disabled=true;labelButton()
-  const before=editor.innerText
+  const before=briefText(editor)
   let updated = false
   try{const data=await rewrite(before,'humanize')
-    if(editor.innerText===before&&confirm('Use this rewritten brief?\n\n'+data.text)){rememberUndo();editor.textContent=data.text;edited=true;words();updated=true}
-  }catch(e){fail(e)}finally{busy=generate.disabled=false;labelButton()}
-  if (updated && !guest && !autoSaveSuppressed) {dirty=true;void saveBrief({ silent: true })}
+    if(!protectedFacts(before,data.text)){toolNotice('Rewrite changed a protected number, date, or scope word. Original retained.');return}
+    if(briefText(editor)===before&&confirm('Review the proposed wording. Keep all requirements and uncertainty?\n\n'+data.text)){rememberUndo();showBrief(editor,data.text);edited=true;words();updated=true}
+  }catch(e){toolNotice(e instanceof Error?e.message:'Humanize failed. Original retained.')}finally{busy=generate.disabled=false;labelButton();$('btn-humanize').textContent='Humanize';$<HTMLButtonElement>('btn-humanize').disabled=false}
+  if (updated && !autoSaveSuppressed) {dirty=true;void saveBrief({ silent: true })}
 }
 $('btn-undo').onclick=async()=>{
-  if(busy||!previous||!await flushBeforeSwitch())return
+  if(busy||!previous||!await flushBeforeSwitch()){if(!previous)toolNotice('Nothing to undo.');return}
   cancelAutoSave()
-  const old=previous;previous=null
+  const old=undoStack.pop()??previous;previous=undoStack.at(-1)??null
   result=old.result;approved=old.approved;context=reviewedContext=old.context
   activeBriefId=old.activeBriefId;activePinned=old.activePinned;activePinnedAt=old.activePinnedAt
-  answers={};popup=false;version++
-  renderResult();editor.textContent=old.text;request.value=result?.original_request??'';edited=true;words();renderPopup();renderHistoryViews()
+  answers=old.pendingAnswers;popup=false;version++
+  renderResult();showBrief(editor,old.text);request.value=old.requestText;edited=true;words();renderPopup();renderHistoryViews()
   dirty=false;autoSaveSuppressed=!activeBriefId
   if(activeBriefId)scheduleAutoSave()
+  toolNotice('Previous version restored.')
 }
 $('btn-export').onclick=()=>{
-  if(!editor.innerText.trim())return
-  const text=editor.innerText+'\n\nChecklist:\n'+(result?.checklist??[]).map(t=>'- '+t).join('\n')+'\n\nOpen questions:\n'+(result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n')
+  if(!briefText(editor).trim())return toolNotice('Generate a brief first.')
+  const text=formatExport(briefText(editor),result,approved)
   const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}))
-  const a=document.createElement('a');a.href=url;a.download='briefready.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  const a=document.createElement('a');a.href=url;a.download='BriefReady-'+new Date().toISOString().slice(0,10)+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toolNotice('Text export downloaded.')
 }
-$('btn-copy-questions').onclick=async()=>{try{await navigator.clipboard.writeText((result?.questions??[]).map(q=>'['+q.priority+'] '+q.question).join('\n'))}catch(e){fail(e)}}
 const dialog=$<HTMLDialogElement>('history-dialog')
 const sidebarStatus=$('sidebar-status')
 let historyLoading=false
@@ -428,8 +436,125 @@ function buildSectionLabel(text: string, withIcon: boolean) {
   return label
 }
 
+let sidebarSearchTerm = ''
+let reqFilter: 'all' | 'confirmed' | 'unclear' | 'missing' = 'all'
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const SAMPLE_PROMPTS: Record<string, string> = {
+  portal: "We need an internal vendor onboarding portal so procurement stops emailing spreadsheets. Use Microsoft Entra ID SSO for internal staff. Route W-9 and security docs through Procurement -> Security -> Finance. Also notify #vendor-ops in Slack (not sure if every step or initial submit only). Live before Q3 audit.",
+  mobile: "Redesign our daily habit tracker app for Q1 beta. Keep check-ins one-tap and support dark mode. Not sure yet whether we want Figma mockups or React Native code.",
+  hackathon: "Prepare a 3-minute hackathon demo for BriefReady showing inconsistency detection, grounded quotes, auto-save history, pinning, and dark mode."
+}
+
+function updateCharCount() {
+  const el = document.getElementById('char-count')
+  if (el) el.textContent = `${request.value.length.toLocaleString()} / ${request.maxLength.toLocaleString()}`
+  const chips = document.getElementById('starter-chips')
+  if (chips) chips.hidden = request.value.trim().length > 0
+}
+request.addEventListener('input', updateCharCount)
+request.addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && !busy) {
+    ev.preventDefault()
+    void run('analyze')
+  }
+})
+document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.sample ?? ''
+    if (SAMPLE_PROMPTS[key]) {
+      request.value = SAMPLE_PROMPTS[key]
+      updateCharCount()
+      request.focus()
+    }
+  })
+})
+
+function applyReqFilter() {
+  list.querySelectorAll<HTMLLIElement>('li').forEach((li) => {
+    const status = li.dataset.status ?? ''
+    li.hidden = reqFilter !== 'all' && status !== reqFilter
+  })
+}
+document.querySelectorAll<HTMLButtonElement>('[data-req-filter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    reqFilter = (btn.dataset.reqFilter as typeof reqFilter) || 'all'
+    document.querySelectorAll<HTMLButtonElement>('[data-req-filter]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b === btn))
+    })
+    applyReqFilter()
+  })
+})
+
+function closeMobileSidebar() {
+  document.getElementById('brief-sidebar')?.classList.remove('is-open')
+  const bd = document.getElementById('sidebar-backdrop')
+  if (bd) bd.hidden = true
+  document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', 'false')
+}
+document.getElementById('mobile-sidebar-toggle')?.addEventListener('click', () => {
+  const open = document.getElementById('brief-sidebar')?.classList.toggle('is-open') ?? false
+  const bd = document.getElementById('sidebar-backdrop')
+  if (bd) bd.hidden = !open
+  document.getElementById('mobile-sidebar-toggle')?.setAttribute('aria-expanded', String(open))
+})
+document.getElementById('sidebar-backdrop')?.addEventListener('click', closeMobileSidebar)
+document.getElementById('sidebar-search')?.addEventListener('input', (ev) => {
+  sidebarSearchTerm = (ev.target as HTMLInputElement).value.trim().toLowerCase()
+  renderHistoryViews()
+})
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeMobileSidebar()
+})
+
+function updateReadinessBar() {
+  const fill = document.getElementById('readiness-fill')
+  const track = document.getElementById('readiness-track')
+  const stats = document.getElementById('readiness-stats')
+  const reqCount = document.getElementById('req-count')
+  const empty = document.getElementById('brief-empty-state')
+  const reqs = result?.requirements ?? []
+  if (reqCount) reqCount.textContent = `${reqs.length} ${reqs.length === 1 ? 'item' : 'items'}`
+  if (empty) {
+    const showEmpty = !result && !briefText(editor).trim()
+    empty.hidden = !showEmpty
+    editor.hidden = showEmpty
+  }
+  if (!fill || !track || !stats) return
+  if (!reqs.length) {
+    fill.style.width = '0%'
+    track.setAttribute('aria-valuenow', '0')
+    stats.replaceChildren()
+    return
+  }
+  const c = reqs.filter(r => r.status === 'confirmed').length
+  const u = reqs.filter(r => r.status === 'unclear').length
+  const m = reqs.filter(r => r.status === 'missing').length
+  const pct = Math.round((c / reqs.length) * 100)
+  track.setAttribute('aria-valuenow', String(pct))
+  if (!prefersReducedMotion()) {
+    gsap.to(fill, { width: pct + '%', duration: 0.4, ease: 'power2.out' })
+  } else {
+    fill.style.width = pct + '%'
+  }
+  const makePill = (cls: string, label: string) => {
+    const s = document.createElement('span')
+    s.className = 'r-pill ' + cls
+    s.textContent = label
+    return s
+  }
+  stats.replaceChildren(
+    makePill('ok', `${c} confirmed`),
+    makePill('warn', `${u} unclear`),
+    makePill('err', `${m} missing`),
+  )
+}
+
 function populateHistoryContainer(container: HTMLElement, rows: HistoryRow[], sidebar: boolean) {
-  const sorted = sortHistory(rows)
+  const filtered = sidebar && sidebarSearchTerm
+    ? rows.filter(r => r.original_request.toLowerCase().includes(sidebarSearchTerm) || r.brief.toLowerCase().includes(sidebarSearchTerm))
+    : rows
+  const sorted = sortHistory(filtered)
   if (!sorted.length) {
     container.textContent = 'No saved briefs yet.'
     return
@@ -451,7 +576,7 @@ function populateHistoryContainer(container: HTMLElement, rows: HistoryRow[], si
 }
 
 function renderHistoryViews() {
-  if (guest) return
+  closeBriefMenu()
   $('sidebar-count').textContent = String(historyRows.length)
   populateHistoryContainer($('sidebar-items'), historyRows, true)
   if (dialog.open) {
@@ -460,8 +585,9 @@ function renderHistoryViews() {
 }
 
 async function openSaved(item:HistoryRow){
+  closeMobileSidebar()
   if(busy){historyNotice('A brief is being processed. Try again when it finishes.');return}
-  if((request.value.trim()||editor.innerText.trim())&&!confirm('Open this saved brief and replace the current workspace?'))return
+  if((request.value.trim()||briefText(editor).trim())&&!confirm('Open this saved brief and replace the current workspace?'))return
   if(!await flushBeforeSwitch())return
   item=historyRows.find(row=>row.id===item.id)??item
   cancelAutoSave()
@@ -477,7 +603,7 @@ async function openSaved(item:HistoryRow){
   answers = {}; popup = false; version++
   request.value = item.original_request
   renderResult()
-  editor.textContent = item.brief
+  showBrief(editor,item.brief)
   edited = true
   words()
   renderPopup()
@@ -490,7 +616,7 @@ async function openSaved(item:HistoryRow){
 }
 
 async function togglePin(item: HistoryRow, button: HTMLButtonElement) {
-  if (guest || busy || savingBrief || historyDeleting || historyLoading || historyPinningId) {
+  if (busy || savingBrief || historyDeleting || historyLoading || historyPinningId) {
     historyNotice('History is busy. Please try again.')
     return
   }
@@ -524,10 +650,10 @@ async function togglePin(item: HistoryRow, button: HTMLButtonElement) {
 }
 
 async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
-  if(guest||busy||savingBrief||historyDeleting||historyLoading||historyPinningId){historyNotice('History is busy. Please try again.');return}
+  if(busy||savingBrief||historyDeleting||historyLoading||historyPinningId){historyNotice('History is busy. Please try again.');return}
   if(!confirm('Permanently delete this saved brief? Your current editor will not be cleared.'))return
   if(!await flushBeforeSwitch())return
-  historyDeleting=true;button.disabled=true;button.textContent='Deleting…'
+  historyDeleting=true;button.disabled=true
   historyNotice('Deleting saved brief…')
   try{
     const deleted=await historyRequest('DELETE','?id=eq.'+encodeURIComponent(item.id))
@@ -540,77 +666,195 @@ async function deleteSaved(item:HistoryRow,button:HTMLButtonElement){
       activePinnedAt = null
       dirty=false;autoSaveSuppressed=true
     }
-    if(previous?.activeBriefId===item.id){previous.activeBriefId=null;previous.activePinned=false;previous.activePinnedAt=null}
+    for(const snapshot of undoStack){if(snapshot.activeBriefId===item.id){snapshot.activeBriefId=null;snapshot.activePinned=false;snapshot.activePinnedAt=null}}
     renderHistoryViews()
     historyNotice('Saved brief deleted.')
     if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
   }catch(e){
     historyNotice(e instanceof Error?e.message:'Could not delete saved brief.')
     if(dialog.open)$('history-status').textContent=sidebarStatus.textContent
-  }finally{historyDeleting=false;button.disabled=false;button.textContent='Delete'}
+  }finally{historyDeleting=false;button.disabled=false}
 }
+
+let openMenuEl: HTMLElement | null = null
+let openMenuTrigger: HTMLButtonElement | null = null
+let openMenuId: string | null = null
+
+function closeBriefMenu() {
+  if (openMenuEl) {
+    openMenuEl.remove()
+    openMenuEl = null
+  }
+  if (openMenuTrigger) {
+    openMenuTrigger.setAttribute('aria-expanded', 'false')
+    openMenuTrigger = null
+  }
+  openMenuId = null
+}
+
+function positionBriefMenu(menu: HTMLElement, trigger: HTMLButtonElement) {
+  const rect = trigger.getBoundingClientRect()
+  const menuW = menu.offsetWidth || 150
+  const menuH = menu.offsetHeight || 84
+  let left = rect.right - menuW
+  if (left < 8) left = 8
+  if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8
+  let top = rect.bottom + 4
+  if (top + menuH > window.innerHeight - 8 && rect.top - menuH - 4 >= 8) {
+    top = rect.top - menuH - 4
+  }
+  menu.style.left = `${Math.round(left)}px`
+  menu.style.top = `${Math.round(top)}px`
+}
+
+function toggleBriefMenu(item: HistoryRow, trigger: HTMLButtonElement) {
+  const pinned = isPinned(item)
+  if (openMenuId === item.id && openMenuTrigger === trigger) {
+    closeBriefMenu()
+    return
+  }
+  closeBriefMenu()
+
+  const menu = document.createElement('div')
+  menu.className = 'saved-brief-menu'
+  menu.setAttribute('role', 'menu')
+  menu.setAttribute('aria-label', 'Brief actions')
+
+  const pinItem = document.createElement('button')
+  pinItem.type = 'button'
+  pinItem.className = 'menu-item-pin'
+  pinItem.setAttribute('role', 'menuitem')
+  const pinIcon = document.createElement('span')
+  pinIcon.className = 'material-symbols-outlined'
+  pinIcon.setAttribute('aria-hidden', 'true')
+  pinIcon.textContent = 'push_pin'
+  const pinLabel = document.createElement('span')
+  pinLabel.textContent = pinned ? 'Unpin' : 'Pin'
+  pinItem.append(pinIcon, pinLabel)
+  pinItem.onclick = (ev) => {
+    ev.stopPropagation()
+    closeBriefMenu()
+    void togglePin(item, trigger)
+  }
+
+  const delItem = document.createElement('button')
+  delItem.type = 'button'
+  delItem.className = 'menu-item-delete'
+  delItem.setAttribute('role', 'menuitem')
+  const delIcon = document.createElement('span')
+  delIcon.className = 'material-symbols-outlined'
+  delIcon.setAttribute('aria-hidden', 'true')
+  delIcon.textContent = 'delete'
+  const delLabel = document.createElement('span')
+  delLabel.textContent = 'Delete'
+  delItem.append(delIcon, delLabel)
+  delItem.onclick = (ev) => {
+    ev.stopPropagation()
+    closeBriefMenu()
+    void deleteSaved(item, trigger)
+  }
+
+  menu.append(pinItem, delItem)
+  const host = dialog.open ? dialog : document.body
+  host.append(menu)
+  positionBriefMenu(menu, trigger)
+  trigger.setAttribute('aria-expanded', 'true')
+  openMenuEl = menu
+  openMenuTrigger = trigger
+  openMenuId = item.id
+  pinItem.focus({ preventScroll: true })
+}
+
+document.addEventListener('click', (ev) => {
+  if (!openMenuEl) return
+  const target = ev.target as Node | null
+  if (target && (openMenuEl.contains(target) || openMenuTrigger?.contains(target))) return
+  closeBriefMenu()
+})
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape' && openMenuEl) {
+    const trigger = openMenuTrigger
+    closeBriefMenu()
+    trigger?.focus({ preventScroll: true })
+  }
+})
+window.addEventListener('resize', closeBriefMenu)
+document.addEventListener('scroll', closeBriefMenu, true)
 
 function savedEntry(item:HistoryRow,sidebar:boolean){
   const pinned = isPinned(item)
   const active = item.id === activeBriefId
   const entry=document.createElement('div')
   entry.className = [
-    sidebar ? 'sidebar-entry' : 'border rounded p-3 space-y-2',
+    sidebar ? 'sidebar-entry' : 'history-dialog-entry',
     pinned ? 'is-pinned' : '',
     active ? 'is-active' : '',
   ].filter(Boolean).join(' ')
   if (active) entry.setAttribute('aria-current', 'true')
 
-  const head = document.createElement('div')
-  head.className = 'saved-brief-head'
+  const fullTitle = item.original_request.trim().replace(/\s+/g, ' ')
+  const dateText = new Date(item.created_at).toLocaleDateString()
   const title=document.createElement('button')
   title.type='button'
   title.className='saved-brief-title'
-  title.textContent=item.original_request.slice(0,sidebar?80:100)
-  title.onclick=()=>openSaved(item)
-  head.append(title)
+  title.textContent = fullTitle.slice(0, sidebar ? 60 : 100)
+  title.title = `${fullTitle.slice(0, 140)} · ${dateText}`
+  title.onclick = () => {
+    closeBriefMenu()
+    openSaved(item)
+  }
+
+  if (sidebar) {
+    entry.append(title)
+  } else {
+    const meta = document.createElement('div')
+    meta.className = 'saved-brief-meta'
+    const date = document.createElement('small')
+    date.textContent = dateText
+    meta.append(title, date)
+    entry.append(meta)
+  }
+
   if (pinned) {
     const pinIcon = document.createElement('span')
     pinIcon.className = 'material-symbols-outlined saved-brief-pin-icon'
     pinIcon.setAttribute('aria-hidden', 'true')
+    pinIcon.title = 'Pinned'
     pinIcon.textContent = 'push_pin'
-    head.append(pinIcon)
+    entry.append(pinIcon)
   }
 
-  const date=document.createElement('small');date.textContent=new Date(item.created_at).toLocaleDateString()
-  const actions=document.createElement('div');actions.className='saved-brief-actions'
-  const open=document.createElement('button');open.type='button';open.className='season-secondary';open.textContent='Open';open.onclick=()=>openSaved(item)
-  const pin=document.createElement('button')
-  pin.type='button'
-  pin.className='saved-brief-pin'
-  pin.setAttribute('aria-pressed', String(pinned))
-  pin.setAttribute('aria-label', pinned ? 'Unpin brief' : 'Pin brief')
-  pin.title = pinned ? 'Unpin brief' : 'Pin brief'
-  const pinBtnIcon = document.createElement('span')
-  pinBtnIcon.className = 'material-symbols-outlined'
-  pinBtnIcon.setAttribute('aria-hidden', 'true')
-  pinBtnIcon.textContent = 'push_pin'
-  const pinBtnText = document.createElement('span')
-  pinBtnText.textContent = pinned ? 'Unpin' : 'Pin'
-  pin.append(pinBtnIcon, pinBtnText)
-  pin.onclick=()=>void togglePin(item, pin)
-
-  const del=document.createElement('button');del.type='button';del.className='saved-brief-delete';del.textContent='Delete';del.onclick=()=>void deleteSaved(item,del)
-  actions.append(open,pin,del);entry.append(head,date,actions);return entry
+  const more = document.createElement('button')
+  more.type = 'button'
+  more.className = 'saved-brief-more'
+  more.setAttribute('aria-haspopup', 'menu')
+  more.setAttribute('aria-expanded', 'false')
+  more.setAttribute('aria-label', 'More options')
+  more.title = 'More options'
+  const moreIcon = document.createElement('span')
+  moreIcon.className = 'material-symbols-outlined'
+  moreIcon.setAttribute('aria-hidden', 'true')
+  moreIcon.textContent = 'more_vert'
+  more.append(moreIcon)
+  more.onclick = (ev) => {
+    ev.stopPropagation()
+    toggleBriefMenu(item, more)
+  }
+  entry.append(more)
+  return entry
 }
 
 async function flushBeforeSwitch():Promise<boolean>{
- if(guest)return true
  if(savingBrief||historyDeleting||historyLoading||historyPinningId){historyNotice('Please finish the current history operation before switching.');return false}
  if(!dirty)return true
  cancelAutoSave()
  await saveBrief({silent:true})
  return !dirty&&!savingBrief
 }
-window.addEventListener('beforeunload',event=>{if(!guest&&(dirty||savingBrief)){event.preventDefault();event.returnValue=''}})
+window.addEventListener('beforeunload',event=>{if(dirty||savingBrief){event.preventDefault();event.returnValue=''}})
 async function saveBrief(options: { silent?: boolean } = {}) {
   const { silent = false } = options
-  if (guest || !result || !editor.innerText.trim()) return
+  if (!result || !briefText(editor).trim()) return
   if(historyDeleting||historyLoading||historyPinningId||busy){scheduleAutoSave();return}
   if (savingBrief) {
     saveQueued = true
@@ -622,7 +866,7 @@ async function saveBrief(options: { silent?: boolean } = {}) {
   historyNotice(activeBriefId ? 'Updating saved brief…' : 'Saving brief to history…')
   const payload = {
     original_request: result.original_request,
-    brief: editor.innerText,
+    brief: briefText(editor),
     review: {
       ...(historyRows.find(row=>row.id===activeBriefId)?.review??{}),
       result,
@@ -650,11 +894,11 @@ async function saveBrief(options: { silent?: boolean } = {}) {
   } catch (e) {
     dirty=true
     const message = e instanceof Error ? e.message : 'Could not save brief.'
-    historyNotice(silent ? 'Auto-save failed — use Save brief to retry.' : message)
+    historyNotice(silent ? 'Auto-save failed — use Save now to retry.' : message)
     if (!silent) fail(e)
   } finally {
     savingBrief = false
-    if (saveQueued && !guest && result && editor.innerText.trim()) {
+    if (saveQueued && result && briefText(editor).trim()) {
       saveQueued = false
       void saveBrief({ silent: true })
     }
@@ -662,22 +906,21 @@ async function saveBrief(options: { silent?: boolean } = {}) {
 }
 
 async function refreshSidebar(){
-  const box=$('sidebar-items'),refresh=$<HTMLButtonElement>('sidebar-refresh')
-  if(guest){box.textContent='Sign in to save and reopen briefs.';refresh.disabled=true;return}
+  const refresh=$<HTMLButtonElement>('sidebar-refresh')
   if(historyLoading||savingBrief||historyDeleting||historyPinningId)return
-  historyLoading=true;refresh.disabled=true;refresh.textContent='Refreshing…';box.setAttribute('aria-busy','true')
+  historyLoading=true;refresh.disabled=true;refresh.textContent='Refreshing…';$('sidebar-items').setAttribute('aria-busy','true')
   historyNotice('Loading saved briefs…')
   try{
     historyRows = await historyRequest('GET',historyQuery)
     renderHistoryViews()
     historyNotice('History up to date.')
   }catch(e){historyNotice(e instanceof Error?e.message:'History unavailable. Refresh to retry.')}
-  finally{historyLoading=false;refresh.disabled=false;refresh.textContent='Refresh history';box.removeAttribute('aria-busy')}
+  finally{historyLoading=false;refresh.disabled=false;refresh.textContent='Refresh history';$('sidebar-items').removeAttribute('aria-busy')}
 }
 $('sidebar-refresh').onclick=()=>void refreshSidebar()
 $('btn-new-brief').onclick=()=>{
   if(busy||savingBrief){historyNotice('A brief is being processed. Try again when it finishes.');return}
-  if((request.value.trim()||editor.innerText.trim())&&!confirm('Start a new brief? Export or save your current work first if needed.'))return
+  if((request.value.trim()||briefText(editor).trim())&&!confirm('Start a new brief? Export or save your current work first if needed.'))return
   $('btn-clear').click()
   request.focus()
 }
@@ -694,13 +937,11 @@ async function showHistory(){
   finally{historyLoading=false}
 }
 $('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
-$('btn-save').onclick=async()=>{
-  if(busy||!result||!editor.innerText.trim())return
-  cancelAutoSave()
-  autoSaveSuppressed=false;dirty=true
-  await saveBrief({ silent: false })
-}
+$('btn-save').onclick=async()=>{if(!busy&&result&&briefText(editor).trim()){cancelAutoSave();autoSaveSuppressed=false;dirty=true;await saveBrief()}}
 document.body.style.visibility='visible'
 void refreshSidebar()
 
+renderResult()
 initWalkthrough('workspace')
+updateCharCount()
+updateReadinessBar()

@@ -33,7 +33,8 @@ export async function getBrief(path: 'analyze' | 'refine', body: Body): Promise<
  const guest=new URLSearchParams(location.search).get('guest')==='1'
  return send((guest?'guest/':'briefs/')+path,{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},guest)
 }
-async function send(path: string, init: RequestInit, guest=false) {
+async function send(path: string, init: RequestInit, guest=new URLSearchParams(location.search).get('guest')==='1') {
+  if(guest&&!path.startsWith('guest/'))path='guest/'+path
   if (!BASE) throw new Error('Backend URL is not configured.')
   const headers=new Headers(init.headers)
   if(!guest)headers.set('Authorization','Bearer '+await getAccessToken())

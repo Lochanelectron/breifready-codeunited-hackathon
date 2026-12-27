@@ -29,11 +29,11 @@ def test_guest_uses_per_ip_budget(guest):
 def test_guest_restrictions(guest):
     c,calls=guest
     assert c.post("/api/v1/guest/refine",json={"request":"Build a site"}).status_code==400
-    assert c.post("/api/v1/guest/analyze",json={"request":"Build a site","attachment_context":"file"}).status_code==400
-    assert c.post("/api/v1/guest/analyze",json={"request":"x"*4001}).status_code==422
+    assert c.post("/api/v1/guest/analyze",json={"request":"Build a site","attachment_context":"file"}).status_code==200
+    assert c.post("/api/v1/guest/analyze",json={"request":"x"*12001}).status_code==422
     assert c.post("/api/v1/briefs/analyze",json={"request":"Build a site"}).status_code==401
     assert c.post("/api/v1/rewrite",json={"text":"Example","action":"grammar"}).status_code==401
-    assert not calls
+    assert len(calls)==1
 
 def test_guest_disabled(guest,monkeypatch):
     c,calls=guest
@@ -48,3 +48,21 @@ def test_guest_fails_closed(guest,monkeypatch,status):
         raise HTTPException(status,"Budget unavailable")
     monkeypatch.setattr(main,"reserve_ai_slot",denied)
     assert c.post("/api/v1/guest/analyze",json={"request":"Build a site"}).status_code==status
+
+
+def test_guest_tools(guest,monkeypatch):
+    from app import speech
+    c,calls=guest
+    async def complete(*args,**kwargs): return "Synthetic text"
+    async def reserve(scope,*,guest=False):
+        assert guest and scope.startswith("guest:")
+        calls.append((scope,guest))
+    monkeypatch.setattr(main,"complete",complete)
+    monkeypatch.setattr(speech,"complete",complete)
+    monkeypatch.setattr(speech,"reserve_ai_slot",reserve)
+    monkeypatch.setenv("AI_PROVIDER","groq")
+    assert c.post("/api/v1/guest/rewrite",json={"text":"Example","action":"humanize"}).status_code==200
+    assert c.post("/api/v1/guest/attachments/extract",files={"file":("note.txt",b"Example","text/plain")}).json()["context"]=="Example"
+    assert c.post("/api/v1/guest/speech/transcribe",files={"file":("clip.wav",b"test","audio/wav")}).status_code==400
+    assert c.post("/api/v1/guest/speech/transcribe",data={"consent":"true"},files={"file":("clip.wav",b"test","audio/wav")}).status_code==200
+    assert len(calls)==3 and all(v[1] for v in calls)

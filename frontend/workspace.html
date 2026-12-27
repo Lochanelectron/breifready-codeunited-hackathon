@@ -2,313 +2,266 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BriefReady — Technical Brief Workspace</title>
-  
-  
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
-      display: inline-block;
-      width: 1em;
-      height: 1em;
-      line-height: 1 !important;
-      box-sizing: content-box;
-      overflow: hidden;
-      white-space: nowrap;
-      direction: ltr;
-      vertical-align: middle;
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
     }
     [hidden] { display: none !important; }
   </style>
-<meta name="referrer" content="no-referrer"><style>html.dark{color-scheme:dark}html.dark body{background:#151917;color:#e8eae6}html.dark [class*="bg-light-surface"]{background-color:#1b201e;color:#e8eae6}html.dark [class*="text-light-on-surface"]{color:#e8eae6}html.dark [class*="border-light-outline"]{border-color:#404944}html.dark input,html.dark select,html.dark textarea{background:#101412;color:#e8eae6}button:disabled{opacity:.5;cursor:not-allowed}</style><link rel="stylesheet" href="/src/workspace-theme.css"><link rel="stylesheet" href="/src/season.css"><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
-<body style="visibility:hidden" class="bg-light-surface text-light-on-surface font-body antialiased min-h-screen flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="/src/workspace-theme.css">
+  <link rel="stylesheet" href="/src/season.css">
+  <link rel="stylesheet" href="/src/workspace-v2.css">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+</head>
+<body style="visibility:hidden" class="antialiased min-h-screen flex flex-col">
+  <a href="#request-input" class="skip-link">Skip to request</a>
 
-  <!-- Application Header -->
-  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant shadow-[0_1px_2px_rgba(37,43,41,0.03)]">
-    <div class="max-w-none mx-auto px-gutter-lg sm:px-gutter-xl min-h-14 py-2 flex flex-wrap items-center justify-between gap-gutter-sm">
-      <!-- Brand Logo & Wordmark -->
-      <a id="brand-home" href="/landing.html" aria-label="BriefReady home" class="flex items-center gap-gutter-md rounded focus-visible:outline-2 focus-visible:outline-offset-4">
-        <img src="/brand/brief-ready-mark.svg" alt="" width="34" height="34" class="shrink-0">
-        <div class="flex items-baseline gap-gutter-sm">
-          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tracking-tight">BriefReady</span>
-          <span data-design-text-token="body-sm" class="hidden sm:inline font-body text-body-sm text-light-on-surface-variant">Intent-to-specification workspace</span>
-        </div>
-      </a>
+  <!-- Top header (clean Image 2 layout with 3-color bottom stripe) -->
+  <header class="topbar-v2">
+    <div class="topbar-inner-v2">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button id="mobile-sidebar-toggle" type="button" aria-label="Toggle saved briefs" aria-expanded="false" aria-controls="brief-sidebar">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+        <a id="brand-home" href="/landing.html" aria-label="BriefReady home">
+          <img src="/brand/brief-ready-mark.svg" alt="" width="30" height="30" style="flex-shrink:0;">
+          <span class="brand-word">BriefReady</span>
+          <span class="brand-sub">Intent-to-specification workspace</span>
+        </a>
+      </div>
 
-      <!-- Workspace controls -->
-      <div class="flex items-center gap-2"><button id="btn-help" type="button" class="border rounded px-3 py-2" aria-label="Help and walkthrough">Help</button><label data-component-id="toggle-label" data-component-type="toggle" data-component-variant="with-label" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low hover:bg-light-surface-container cursor-pointer select-none transition-colors duration-state-change ease-state-change">
-          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Dark mode</span>
-          <button id="dark-mode-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-light-outline bg-light-surface-container-high transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2">
-            <span id="dark-mode-thumb" class="pointer-events-none inline-block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-light-on-surface-variant transition-transform duration-state-change ease-state-change"></span>
+      <div class="topbar-actions-v2">
+        <button id="btn-history" type="button" class="v2-pill-btn">History</button>
+        <button id="btn-help" type="button" class="v2-pill-btn" aria-label="Help and walkthrough">Help</button>
+        <label class="v2-pill-btn" style="cursor:pointer;">
+          <span class="dark-label-text">Dark mode</span>
+          <button id="dark-mode-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
+            <span id="dark-mode-thumb"></span>
           </button>
-        </label></div>
+        </label>
+        <button id="btn-signout" type="button" class="v2-pill-btn v2-auth-btn">Sign out</button>
+      </div>
     </div>
   </header>
 
-  <div class="mx-auto max-w-none w-full px-4 py-2 flex flex-wrap items-center gap-2 text-sm">
-<span id="account-label" class="mr-auto"></span>
-<button id="btn-history" type="button" class="border rounded px-3 py-2">History</button>
-<button id="btn-save" type="button" class="border rounded px-3 py-2">Save now</button>
+  <!-- Subtle account & controls strip -->
+  <div class="account-strip-v2">
+    <span class="privacy-note-v2">AI inputs are processed by our cloud provider. Review all AI output. Public briefs auto-save in this browser. Optional accounts sync private history. Avoid sensitive information.</span>
+    <div class="account-controls">
+      <span id="account-label"></span>
+    </div>
+  </div>
 
-<button id="btn-signout" type="button" class="border rounded px-3 py-2">Sign out</button></div>
-<dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto bg-white text-slate-900"><div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div><p id="history-status" role="status" aria-live="polite" class="text-sm"></p><div id="history-items" class="space-y-2 mt-3"></div></dialog>
-<p class="mx-auto max-w-none px-4 text-xs">AI inputs are processed by our cloud provider. Avoid confidential or sensitive information. Review all AI output. Signed-in briefs and approved context are saved automatically to private history; delete them from History.</p>
-<!-- Main Two-Panel Workspace -->
-  <main id="workspace-main" class="flex-1 w-full max-w-none mx-auto flex flex-col">
-    <div id="workspace-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg flex-1 items-start">
-      <aside id="brief-sidebar" class="season-card p-3">
-        <div class="season-label">WORKSPACE</div>
-        <button id="btn-new-brief" type="button" class="season-primary w-full rounded py-2 mt-2">+ New brief</button>
-        <div class="sidebar-heading"><h2>Saved briefs</h2><span id="sidebar-count">0</span></div>
-        <div id="sidebar-items" class="space-y-2" aria-live="polite">Loading…</div>
-        <button id="sidebar-refresh" type="button" class="season-secondary w-full rounded py-2 mt-3">Refresh history</button><p id="sidebar-status" role="status" aria-live="polite" class="text-xs mt-2"></p>
-        <div class="season-divider"></div>
-        <div class="season-label">CURRENT REVIEW</div><p id="review-summary" class="text-sm mt-2">Start a brief to see its status.</p>
-        <div class="season-divider"></div><div class="season-label">CHRISTMAS EDITION</div><p class="text-sm mt-2">Clearer plans. A little festive cheer.</p>
+  <dialog id="history-dialog" class="m-auto rounded border p-4 w-[min(90vw,600px)] max-h-[80vh] overflow-auto">
+    <div class="flex justify-between gap-2"><h2 class="font-bold">Saved briefs</h2><button id="btn-close-history" type="button">Close</button></div>
+    <p id="history-status" role="status" aria-live="polite" class="text-sm"></p>
+    <div id="history-items" class="space-y-2 mt-3"></div>
+  </dialog>
+
+  <div id="sidebar-backdrop" hidden></div>
+
+  <main id="workspace-main">
+    <div id="workspace-grid">
+      <!-- LEFT FULL-HEIGHT SIDEBAR RAIL -->
+      <aside id="brief-sidebar" aria-label="Saved briefs">
+        <button id="btn-new-brief" type="button">+ New brief</button>
+        <div class="sidebar-search-wrap">
+          <span class="material-symbols-outlined" aria-hidden="true">search</span>
+          <input id="sidebar-search" type="search" placeholder="Search briefs..." aria-label="Search saved briefs">
+        </div>
+        <div id="sidebar-items" aria-live="polite">Loading…</div>
+        <div class="sidebar-foot-v2">
+          <div class="sidebar-foot-row">
+            <span><strong id="sidebar-count">0</strong> saved</span>
+            <button id="btn-save" type="button">Save now</button><button id="sidebar-refresh" type="button">Refresh</button>
+          </div>
+          <p id="sidebar-status" role="status" aria-live="polite" style="margin:0;"></p>
+          <p id="review-summary" style="margin:0;">Start a brief to see its status.</p>
+        </div>
       </aside>
 
-      <!-- LEFT PANEL: Original request -->
-      <section id="request-panel" aria-labelledby="panel-request-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col">
-        <!-- Panel Header -->
-        <header class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between gap-gutter-sm">
-          <div class="flex items-center gap-gutter-sm">
-            <h1 id="panel-request-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Your request</h1>
-          </div>
-          <div id="attachment-pill" hidden class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
-            <span id="attachment-name" data-design-text-token="body-sm" class="font-body text-body-sm">notes.txt</span>
-            <button id="btn-remove-attachment" type="button" aria-label="Remove attachment" class="ml-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
-            </button>
+      <!-- MIDDLE PANE: Your request -->
+      <section id="request-panel" aria-labelledby="panel-request-title">
+        <header>
+          <h1 id="panel-request-title">Your request</h1>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div id="attachment-pill" hidden class="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">description</span>
+              <span id="attachment-name">notes.txt</span>
+              <button id="btn-remove-attachment" type="button" aria-label="Remove attachment">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+            <span id="char-count" class="mono-v2">0 / 12,000</span>
           </div>
         </header>
 
-        <!-- Textarea Body -->
-        <div class="flex-1 p-gutter-lg flex flex-col gap-gutter-sm">
+        <div class="req-body-v2">
           <label for="request-input" class="sr-only">Your request</label>
-          <textarea id="request-input" maxlength="12000" class="w-full flex-1 resize-none border-0 bg-transparent p-0 font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:ring-0 focus:outline-none leading-relaxed" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas...">We need a new internal vendor onboarding portal so procurement doesn&#39;t have to email spreadsheets back and forth anymore. It has to use our Microsoft Entra ID SSO for internal staff. When a vendor submits their security docs and W-9, it should go through a 3-step approval: Procurement first, then Security, then Finance. Also send a Slack alert to #vendor-ops whenever something happens, though we haven&#39;t decided if that&#39;s on every step or just initial submit. Need this live before Q3 audit, not sure yet how long we keep rejected vendor files or what the target review turnaround time is.</textarea>
+          <textarea id="request-input" maxlength="12000" placeholder="Describe what you need in plain language—paste meeting notes, Slack messages, or rough ideas..."></textarea>
 
-          <!-- Empty / Error Notification -->
-          <div id="request-error-banner" hidden role="alert" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-cranberry-red/40 bg-light-error-container text-light-on-error-container">
-            <span class="material-symbols-outlined text-[18px] text-cranberry-red shrink-0" aria-hidden="true">error</span>
-            <span id="request-error-text" data-design-text-token="body-sm" class="font-body text-body-sm">Enter a request or attach a file before generating a brief.</span>
+
+          <div id="request-error-banner" hidden role="alert" style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:var(--v2-err-bg);color:var(--v2-err-fg);font-size:13px;">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+            <span id="request-error-text">Enter a request or attach a file before generating a brief.</span>
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
-        <footer class="px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low rounded-b flex flex-wrap items-center justify-between gap-gutter-sm">
-          <div class="flex flex-wrap items-center gap-gutter-xs">
+        <footer>
+          <div class="req-tool-row">
             <input id="file-input" type="file" class="hidden" accept=".txt,.pdf,.docx,.png,.jpg,.jpeg,.webp">
-            <!-- COMPONENT: button-with-icon -->
-            <button id="btn-attach" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-gutter-md rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent hover:border-light-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">attach_file</span>
-              <span data-design-text-token="label-md" class="font-label text-label-md">Attach file</span>
+            <button id="btn-attach" type="button" title="Attach file">
+              <span class="material-symbols-outlined" aria-hidden="true">attach_file</span>
+              <span>Attach</span>
             </button>
-
-            <!-- COMPONENT: button-with-icon -->
-            <button id="btn-grammar" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-gutter-md rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent hover:border-light-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">spellcheck</span>
-              <span data-design-text-token="label-md" class="font-label text-label-md">Fix grammar</span>
+            <button id="btn-grammar" type="button" title="Fix grammar">
+              <span class="material-symbols-outlined" aria-hidden="true">spellcheck</span>
+              <span>Grammar</span>
             </button>
-
-            <!-- COMPONENT: button-with-icon -->
-            <button id="btn-voice" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-gutter-md rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent hover:border-light-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">mic</span>
-              <span data-design-text-token="label-md" class="font-label text-label-md">Voice typing</span>
+            <button id="btn-voice" type="button" title="Voice typing">
+              <span class="material-symbols-outlined" aria-hidden="true">mic</span>
+              <span>Voice</span>
             </button>
-
-            <!-- COMPONENT: button-with-icon -->
-            <button id="btn-clear" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs h-9 px-gutter-md rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface border border-transparent hover:border-light-outline-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
-              <span data-design-text-token="label-md" class="font-label text-label-md">Clear</span>
+            <button id="btn-clear" type="button" title="Clear request">
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              <span>Clear</span>
             </button>
           </div>
-
-          <!-- COMPONENT: button-primary -->
-          <button id="btn-generate" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm h-9 px-gutter-lg rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
-            <span id="generate-spinner" hidden class="material-symbols-outlined text-[18px] animate-spin" aria-hidden="true">progress_activity</span>
-            <span id="generate-label" data-design-text-token="label-lg" class="font-label text-label-lg">Generate brief</span>
-          </button>
+          <div class="req-gen-group">
+            <span class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+            <button id="btn-generate" type="button">
+              <span id="generate-spinner" hidden class="material-symbols-outlined text-[16px] animate-spin" aria-hidden="true">progress_activity</span>
+              <span id="generate-label">Generate brief</span>
+            </button>
+          </div>
         </footer>
       </section>
 
-      <!-- RIGHT PANEL: Generated brief -->
-      <section id="brief-panel" aria-labelledby="panel-brief-title" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded border border-light-outline-variant bg-light-surface-container-lowest shadow-[0_1px_3px_rgba(37,43,41,0.05)] flex flex-col min-h-[640px]">
-        <!-- Panel Header with Compact Toolbar -->
-        <header class="px-gutter-lg py-gutter-sm border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
-          <h2 id="panel-brief-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Generated brief</h2>
-
-          <!-- Compact Toolbar: tone, length, word count, read aloud, copy -->
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <!-- COMPONENT: select-native (Tone) -->
-            <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-xs">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Tone</span>
-              <select id="select-tone" class="w-36 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm py-gutter-xs pl-gutter-sm pr-gutter-xl focus:border-light-primary focus:ring-1 focus:ring-light-primary"><option value="professional">Professional</option><option value="technical">Technical</option><option value="conversational">Conversational</option><option value="simple">Simple</option></select>
-            </label>
-
-            <!-- COMPONENT: select-native (Length) -->
-            <label data-component-id="select-native" data-component-type="select" data-component-variant="native" class="inline-flex items-center gap-gutter-xs">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Length</span>
-              <select id="select-length" class="w-36 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-body-sm py-gutter-xs pl-gutter-sm pr-gutter-xl focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <option value="short" data-design-text-token="body-sm">Short</option>
-                <option value="standard" selected data-design-text-token="body-sm">Standard</option>
-                <option value="detailed" data-design-text-token="body-sm">Detailed</option>
-              </select>
-            </label>
-
-            <span class="hidden sm:inline-block h-4 w-px bg-light-outline-variant" aria-hidden="true"></span>
-
-            <!-- Word count -->
-            <span id="word-count" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">71 words</span>
-
-            <!-- Read aloud -->
-            <button id="btn-read-aloud" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Read aloud" title="Read aloud" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
-            </button>
-
-            <!-- Copy -->
+      <!-- RIGHT PANE: Generated brief + stacked Requirements + Clarification questions -->
+      <section id="brief-panel" aria-labelledby="panel-brief-title">
+        <header>
+          <h2 id="panel-brief-title">Generated brief</h2>
+          <div class="brief-header-actions">
+            <span id="word-count" class="mono-v2">0 words</span>
+            <button id="btn-humanize" type="button" class="v2-btn-secondary">Humanize</button>
+            <button id="btn-undo" type="button" class="v2-btn-secondary">Undo</button>
             <div class="relative inline-flex items-center">
-              <button id="btn-copy" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Copy brief" title="Copy brief" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
-                <span id="copy-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">content_copy</span>
+              <button id="btn-copy" type="button" class="v2-btn-secondary">
+                <span id="copy-icon" class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">content_copy</span>
+                <span>Copy brief</span>
               </button>
-              <span id="copy-toast" hidden role="status" data-design-text-token="label-sm" class="ml-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container font-label text-label-sm">Copied</span>
+              <span id="copy-toast" hidden role="status" class="r-pill ok" style="margin-left:6px;">Copied</span>
             </div>
+            <button id="btn-copy-questions" type="button" class="v2-btn-secondary">Copy questions</button><button id="btn-export" type="button" class="v2-btn-secondary">Export TXT</button>
           </div>
         </header>
 
-        <!-- Document Content Area -->
-        <div class="flex-1 flex flex-col divide-y divide-light-outline-variant">
-          <!-- Professionally Formatted Editable Brief -->
-          <div class="p-gutter-lg">
-            <div id="editable-brief" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Editable technical brief" class="font-body text-body-md text-light-on-surface leading-relaxed focus:outline-none space-y-gutter-md w-full">
-              <div class="pb-gutter-sm border-b border-light-outline-variant/60">
-                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface mb-gutter-xs">Objective</h3>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Build an internal vendor onboarding web portal to replace email and spreadsheet workflows ahead of the Q3 audit.</p>
-              </div>
-              <div class="pb-gutter-sm border-b border-light-outline-variant/60">
-                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface mb-gutter-xs">Scope &amp; workflow</h3>
-                <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Internal reviewers authenticate via Microsoft Entra ID (SSO). Vendor submissions containing W-9 and security documentation route through a sequential three-stage approval pipeline: Procurement, Security, and Finance, with automated notifications to #vendor-ops.</p>
-              </div>
-              <div>
-                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface mb-gutter-xs">Open constraints</h3>
-                <p id="constraints-summary" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface text-pretty">Slack trigger cadence, review turnaround SLA, and rejected document retention policy require confirmation before implementation lock.</p>
-              </div>
+        <!-- Readiness progress bar + confirmed/unclear/missing pills -->
+        <div class="readiness-bar-v2">
+          <div id="readiness-track" class="readiness-track-v2" role="progressbar" aria-label="Confirmed requirement coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="readiness-fill"></div>
+          </div>
+          <div id="readiness-stats" class="readiness-stats-v2"></div>
+        </div>
+
+        <!-- Compact Tone / Length / Read aloud / Copy questions strip -->
+        <div class="brief-meta-strip">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label>Tone
+              <select id="select-tone">
+                <option value="professional">Professional</option>
+                <option value="technical">Technical</option>
+                <option value="conversational">Conversational</option>
+                <option value="simple">Simple</option>
+              </select>
+            </label>
+            <label>Length
+              <select id="select-length">
+                <option value="short">Short</option>
+                <option value="standard" selected>Standard</option>
+                <option value="detailed">Detailed</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button id="btn-read-aloud" type="button" class="strip-icon-btn" aria-label="Read aloud" title="Read aloud">
+              <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+              <span>Read aloud</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="brief-scroll-v2">
+          <!-- 1. Editable brief document box -->
+          <div class="brief-doc-wrap">
+            <div id="brief-empty-state" hidden>
+              
+              <h3>Ready when you are</h3>
+              <p>Paste rough notes on the left or pick a sample prompt. BriefReady extracts confirmed facts and flags gaps automatically.</p>
             </div>
+            <div id="editable-brief" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Editable technical brief"></div>
           </div>
 
-          <div class="p-gutter-lg flex flex-wrap gap-2 text-sm"><button id="btn-humanize" class="border rounded px-3 py-2">Humanize</button><button id="btn-undo" class="border rounded px-3 py-2">Undo</button><button id="btn-export" class="border rounded px-3 py-2">Export TXT</button><button id="btn-copy-questions" class="border rounded px-3 py-2">Copy questions</button></div>
-<div class="p-gutter-lg"><h3 class="font-semibold">Deliverables checklist</h3><ul id="deliverables" class="list-disc pl-5 text-sm"></ul><p id="length-warning" class="text-sm" role="status"></p></div>
-<!-- Requirements List -->
-          <div class="p-gutter-lg bg-light-surface-container-low/40">
-            <div class="flex items-center justify-between mb-gutter-sm">
-              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Requirements</h3>
-              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">5 items</span>
+          <!-- Hidden automatically when empty -->
+          <div id="deliverables-wrap">
+            <h3 style="margin:0 0 6px;font-size:13px;font-weight:700;">Deliverables checklist</h3>
+            <ul id="deliverables" style="margin:0;padding-left:18px;font-size:13px;"></ul>
+            <p id="length-warning" role="status" style="margin:6px 0 0;font-size:12.5px;color:var(--v2-warn-fg);"></p>
+          </div>
+
+          <!-- 2. Requirements (stacked right below brief) -->
+          <div class="reqs-section-v2">
+            <div class="section-head-v2">
+              <h3>Requirements</h3>
+              <span id="req-count" class="mono-v2">0 items</span>
             </div>
-
-            <ul id="requirements-list" class="space-y-gutter-xs">
-              <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Microsoft Entra ID (SSO) authentication for internal reviewers</span>
-                <!-- COMPONENT: badge-confirmed -->
-                <span data-component-id="badge-confirmed" data-component-type="badge" data-component-variant="success" role="status" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
-                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Confirmed</span>
-                </span>
-              </li>
-
-              <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Sequential 3-stage approval: Procurement, Security, Finance</span>
-                <!-- COMPONENT: badge-confirmed -->
-                <span data-component-id="badge-confirmed" data-component-type="badge" data-component-variant="success" role="status" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-success-container text-on-success-container">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
-                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Confirmed</span>
-                </span>
-              </li>
-
-              <li id="req-slack" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Slack #vendor-ops trigger: initial submit vs. every stage</span>
-                <!-- COMPONENT: badge-unclear -->
-                <span data-component-id="badge-unclear" data-component-type="badge" data-component-variant="warning" role="status" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-warning-container text-on-warning-container">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">help</span>
-                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Unclear</span>
-                </span>
-              </li>
-
-              <li id="req-sla" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Target SLA for vendor security document review</span>
-                <!-- COMPONENT: badge-missing -->
-                <span data-component-id="badge-missing" data-component-type="badge" data-component-variant="error" role="status" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-error-container text-light-on-error-container">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
-                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Missing</span>
-                </span>
-              </li>
-
-              <li id="req-retention" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Retention period for rejected vendor files</span>
-                <!-- COMPONENT: badge-missing -->
-                <span data-component-id="badge-missing" data-component-type="badge" data-component-variant="error" role="status" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm bg-light-error-container text-light-on-error-container">
-                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">error</span>
-                  <span data-design-text-token="label-sm" class="font-label text-label-sm">Missing</span>
-                </span>
+            <div class="starter-chips" aria-label="Filter requirements">
+              <button type="button" class="v2-chip" data-req-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="v2-chip" data-req-filter="confirmed" aria-pressed="false">Confirmed</button>
+              <button type="button" class="v2-chip" data-req-filter="unclear" aria-pressed="false">Unclear</button>
+              <button type="button" class="v2-chip" data-req-filter="missing" aria-pressed="false">Missing</button>
+            </div>
+            <ul id="requirements-list">
+              <li class="flex items-center justify-between gap-2">
+                <span></span>
+                <span role="status" class="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm"></span>
               </li>
             </ul>
           </div>
 
-          <!-- Inline Clarification Area (Distinct visual treatment within right panel) -->
-          <div id="clarification-panel" class="p-gutter-lg bg-light-surface flex-1">
-            <div class="flex items-center justify-between mb-gutter-sm">
-              <div class="flex items-center gap-gutter-xs">
-                <span class="material-symbols-outlined text-[16px] text-cranberry-red" aria-hidden="true">assignment_late</span>
-                <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Clarification questions</h3>
+          <!-- 3. Clarification questions (stacked right below requirements, color-coded pills, NO options) -->
+          <div id="clarification-panel">
+            <div class="section-head-v2">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="material-symbols-outlined" style="font-size:16px;color:var(--v2-red);" aria-hidden="true">assignment_late</span>
+                <h3>Clarification questions</h3>
               </div>
-              <span id="clarification-status" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-error-container">3 open</span>
+              <span id="clarification-status" class="mono-v2" style="color:var(--v2-red);font-weight:700;">0 open</span>
             </div>
-
             <div class="space-y-gutter-sm">
-              <!-- Question 1 -->
-              <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <label for="q-slack" data-design-text-token="body-sm" class="block font-body text-body-sm font-semibold text-light-on-surface mb-gutter-xs">
-                  1. Should #vendor-ops receive Slack alerts on initial submit only, or at every approval stage?
-                </label>
-                <input id="q-slack" type="text" data-target-req="req-slack" placeholder="e.g. Notify on initial submit and final approval only" class="clarification-input w-full rounded border border-light-outline-variant bg-light-surface-container-low/50 px-gutter-sm py-gutter-xs font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-1 focus:ring-light-primary">
-              </div>
-
-              <!-- Question 2 -->
-              <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <label for="q-sla" data-design-text-token="body-sm" class="block font-body text-body-sm font-semibold text-light-on-surface mb-gutter-xs">
-                  2. What is the target SLA for reviewing vendor security documentation?
-                </label>
-                <input id="q-sla" type="text" data-target-req="req-sla" placeholder="e.g. 3 business days per stage" class="clarification-input w-full rounded border border-light-outline-variant bg-light-surface-container-low/50 px-gutter-sm py-gutter-xs font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-1 focus:ring-light-primary">
-              </div>
-
-              <!-- Question 3 -->
-              <div class="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest">
-                <label for="q-retention" data-design-text-token="body-sm" class="block font-body text-body-sm font-semibold text-light-on-surface mb-gutter-xs">
-                  3. How long should rejected vendor applications and files be retained?
-                </label>
-                <input id="q-retention" type="text" data-target-req="req-retention" placeholder="e.g. 90 days, then permanently purged" class="clarification-input w-full rounded border border-light-outline-variant bg-light-surface-container-low/50 px-gutter-sm py-gutter-xs font-body text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:bg-light-surface-container-lowest focus:ring-1 focus:ring-light-primary">
+              <div class="p-3 rounded-lg border" style="border-color:var(--v2-border);background:var(--v2-surface-subtle);">
+                <label for="q-0" class="block text-sm font-bold mb-1.5"></label>
+                <input id="q-0" type="text" class="clarification-input" placeholder="Your answer (optional)">
               </div>
             </div>
           </div>
         </div>
 
-        <!-- Bottom Action Bar -->
-        <footer class="px-gutter-lg py-gutter-md border-t border-light-outline-variant bg-light-surface-container-low rounded-b flex flex-wrap items-center justify-between gap-gutter-md">
-          <span id="footer-clarification-note" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Fill in answers above, then regenerate the brief.</span>
-          <!-- COMPONENT: button-secondary -->
-          <button id="btn-answer-questions" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm h-9 px-gutter-lg rounded bg-light-surface-container-lowest text-light-primary border border-light-outline-variant hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
-            <span id="answer-btn-label" data-design-text-token="label-lg" class="font-label text-label-lg">Answer questions</span>
+        <footer>
+          <span id="footer-clarification-note" style="font-size:12.5px;color:var(--v2-muted);">Fill in answers above, then regenerate the brief.</span>
+          <button id="btn-answer-questions" type="button">
+            <span id="answer-btn-label">Answer questions</span>
           </button>
         </footer>
       </section>
-
     </div>
   </main>
 
-  
-
-
-
-<script type="module" src="/src/workspace.tsx"></script>
+  <script type="module" src="/src/workspace.tsx"></script>
 </body></html>

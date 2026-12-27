@@ -6,6 +6,7 @@ import type { Tone } from './BriefToolbar'
 import Clarifications from './Clarifications'
 import { initWalkthrough } from './walkthrough'
 import { reviewChanges } from './integrity'
+import { revisionFields, showVersions, type RevisionFields, type Snapshot } from './versions'
 import { localHistory, briefText, showBrief, copyText, formatExport, protectedFacts } from './brief-tools'
 
 const user = new URLSearchParams(location.search).get('guest')==='1' ? null : await getUser().catch(() => null)
@@ -26,7 +27,7 @@ const count = $('req-count')
 const questionBox = $('clarification-panel').querySelector<HTMLElement>('.space-y-gutter-sm')!
 const card = questionBox.firstElementChild!.cloneNode(true) as HTMLElement
 
-type SavedReview = {
+type SavedReview = RevisionFields & {
   result?: BriefResponse
   approved?: Record<string,string>
   context?: string
@@ -884,11 +885,15 @@ async function saveBrief(options: { silent?: boolean } = {}) {
   dirty = false
   saveQueued = false
   historyNotice(activeBriefId ? 'Updating saved brief…' : 'Saving brief to history…')
+  const priorRow = historyRows.find(row=>row.id===activeBriefId)
+  const text = briefText(editor)
+  const revisions = revisionFields(priorRow, {originalRequest:result.original_request,text,result,approved,context:reviewedContext})
   const payload = {
     original_request: result.original_request,
-    brief: briefText(editor),
+    brief: text,
     review: {
-      ...(historyRows.find(row=>row.id===activeBriefId)?.review??{}),
+      ...(priorRow?.review??{}),
+      ...revisions,
       result,
       approved,
       context: reviewedContext,
@@ -957,6 +962,22 @@ async function showHistory(){
   finally{historyLoading=false}
 }
 $('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
+async function restoreSavedVersion(snapshot: Snapshot) {
+  if (busy || !activeBriefId || !snapshot.result || !await flushBeforeSwitch()) return
+  if (!confirm('Restore this version as a new revision? Your current saved brief will remain in version history.')) return
+  cancelAutoSave();rememberUndo()
+  result=snapshot.result;approved={...snapshot.approved};context=reviewedContext=snapshot.context
+  request.value=snapshot.originalRequest;answers={};popup=false;version++;edited=true;autoSaveSuppressed=false
+  $('attachment-pill').hidden=true;renderResult();showBrief(editor,snapshot.text);words();renderPopup()
+  dirty=true;await saveBrief()
+  if(!dirty)toolNotice('Version restored as a new revision.')
+}
+$('btn-versions').onclick=async()=>{
+  if(busy||!result||!await flushBeforeSwitch())return
+  const row=historyRows.find(r=>r.id===activeBriefId)
+  if(!row){toolNotice('Save this brief before opening version history.');return}
+  showVersions(row,v=>void restoreSavedVersion(v))
+}
 $('btn-save').onclick=async()=>{if(!busy&&result&&briefText(editor).trim()){cancelAutoSave();autoSaveSuppressed=false;dirty=true;await saveBrief()}}
 document.body.style.visibility='visible'
 void refreshSidebar()

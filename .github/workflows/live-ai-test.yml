@@ -5,7 +5,7 @@ on:
       suite:
         description: Synthetic test suite (consumes up to two AI requests)
         type: choice
-        options: [text, vision, clarification, humanize, voice, documents]
+        options: [text, vision, clarification, humanize, voice, documents, round3_integrity, round3_context]
         default: text
 permissions:
   contents: read

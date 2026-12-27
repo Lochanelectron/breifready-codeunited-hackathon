@@ -151,6 +151,7 @@
             <span id="word-count" class="mono-v2">0 words</span>
             <button id="btn-humanize" type="button" class="v2-btn-secondary">Humanize</button>
             <button id="btn-undo" type="button" class="v2-btn-secondary">Undo</button>
+            <button id="btn-versions" type="button" class="v2-btn-secondary">Versions</button>
             <div class="relative inline-flex items-center">
               <button id="btn-copy" type="button" class="v2-btn-secondary">
                 <span id="copy-icon" class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">content_copy</span>
@@ -209,7 +210,7 @@
           </div>
 
           <!-- Hidden automatically when empty -->
-          <div id="deliverables-wrap">
+          <section id="readiness-explanation" hidden aria-label="Brief readiness explanation"></section><section id="integrity-issues" hidden aria-label="Possible requirement conflicts"></section><div id="deliverables-wrap">
             <h3 style="margin:0 0 6px;font-size:13px;font-weight:700;">Deliverables checklist</h3>
             <ul id="deliverables" style="margin:0;padding-left:18px;font-size:13px;"></ul>
             <p id="length-warning" role="status" style="margin:6px 0 0;font-size:12.5px;color:var(--v2-warn-fg);"></p>

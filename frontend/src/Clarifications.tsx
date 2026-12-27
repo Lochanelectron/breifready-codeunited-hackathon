@@ -37,7 +37,7 @@ export default function Clarifications({ questions, answers, onChange, onSubmit,
       </div>
       <progress value={step + 1} max={questions.length} className="clarification-progress h-2 w-full" />
 
-      <p className="text-xs uppercase tracking-wide text-light-on-surface-variant mt-3">{priority} priority</p>
+      <p className="text-xs uppercase tracking-wide text-light-on-surface-variant mt-3">{priority === 'high' ? 'Essential decision' : priority === 'low' ? 'Optional detail' : 'Additional detail'}</p>
       <p id="question" className="mt-4 font-medium">{question}</p>
 
       {field_type === 'choice' && (

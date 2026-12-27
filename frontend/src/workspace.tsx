@@ -5,6 +5,8 @@ import { extractFile, fixGrammar, rewrite, getBrief, transcribe, type BriefRespo
 import type { Tone } from './BriefToolbar'
 import Clarifications from './Clarifications'
 import { initWalkthrough } from './walkthrough'
+import { reviewChanges } from './integrity'
+import { revisionFields, showVersions, type RevisionFields, type Snapshot } from './versions'
 import { localHistory, briefText, showBrief, copyText, formatExport, protectedFacts } from './brief-tools'
 
 const user = new URLSearchParams(location.search).get('guest')==='1' ? null : await getUser().catch(() => null)
@@ -25,7 +27,7 @@ const count = $('req-count')
 const questionBox = $('clarification-panel').querySelector<HTMLElement>('.space-y-gutter-sm')!
 const card = questionBox.firstElementChild!.cloneNode(true) as HTMLElement
 
-type SavedReview = {
+type SavedReview = RevisionFields & {
   result?: BriefResponse
   approved?: Record<string,string>
   context?: string
@@ -147,7 +149,7 @@ function renderQuestions() {
       meta.className = 'q-meta'
       const pill = document.createElement('span')
       pill.className = `q-priority-pill ${q.priority}`
-      pill.textContent = `${q.priority} priority`
+      pill.textContent = q.priority==='high'?'Essential decision':q.priority==='low'?'Optional detail':'Additional detail'
       const idx = document.createElement('span')
       idx.className = 'q-index'
       idx.textContent = `Q${i + 1} of ${questions.length}`
@@ -191,6 +193,23 @@ function renderResult() {
     badge.replaceChildren(glyph,label)
     return li
   }))
+  const conflicts=$('integrity-issues')
+  conflicts.replaceChildren()
+  const issues=result?.integrity_issues??[]
+  conflicts.hidden=!issues.length
+  if(issues.length){const h=document.createElement('h3');h.textContent='Possible conflicts · review required';conflicts.append(h);for(const issue of issues){const p=document.createElement('p');p.textContent=issue.message;const q=document.createElement('small');q.textContent=issue.evidence.map(s=>'“'+s+'”').join(' ↔ ');conflicts.append(p,q)}}
+  const summary=$('readiness-explanation')
+  summary.replaceChildren()
+  const readiness=result?.readiness
+  summary.hidden=!readiness
+  if(readiness){
+    const title=document.createElement('strong')
+    title.textContent={needs_decisions:'Decisions needed before sharing',review_recommended:'Review remaining details',ready_for_review:'Ready for human review'}[readiness.state]
+    const counts=document.createElement('p');counts.textContent=readiness.essential_open+' essential · '+readiness.optional_open+' additional decisions open'
+    const details=document.createElement('ul')
+    for(const reason of readiness.reasons){const li=document.createElement('li');li.textContent=reason;details.append(li)}
+    summary.append(title,counts,details)
+  }
   const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
   const u=result?.requirements.filter(r=>r.status==='unclear').length??0
   const m=result?.requirements.filter(r=>r.status==='missing').length??0
@@ -239,9 +258,8 @@ async function run(path: 'analyze' | 'refine') {
       preferences: { tone: $<HTMLSelectElement>('select-tone').value as Tone, word_limit: chosen, friendly: false },
       ...(path === 'refine' && { answers: Object.entries(nextApproved).map(([question, answer]) => ({ question, answer })), consent_to_update: true }),
     })
-    const lost = path === 'refine' && result!.requirements.some((r) => r.status === 'confirmed' &&
-      !data.requirements.some((n) => n.status === 'confirmed' && n.description === r.description))
-    if (!(lost || (path === 'refine' && edited)) || confirm(`Replace your current brief with this?\n\n${data.brief}`)) {
+    const compare = result && (path==='refine'||result.original_request===source)
+    if (!compare || await reviewChanges(result!,data,edited)) {
       rememberUndo()
       if (path==='analyze' && result?.original_request!==source) {activeBriefId=null;activePinned=false;activePinnedAt=null}
       autoSaveSuppressed=false
@@ -867,11 +885,15 @@ async function saveBrief(options: { silent?: boolean } = {}) {
   dirty = false
   saveQueued = false
   historyNotice(activeBriefId ? 'Updating saved brief…' : 'Saving brief to history…')
+  const priorRow = historyRows.find(row=>row.id===activeBriefId)
+  const text = briefText(editor)
+  const revisions = revisionFields(priorRow, {originalRequest:result.original_request,text,result,approved,context:reviewedContext})
   const payload = {
     original_request: result.original_request,
-    brief: briefText(editor),
+    brief: text,
     review: {
-      ...(historyRows.find(row=>row.id===activeBriefId)?.review??{}),
+      ...(priorRow?.review??{}),
+      ...revisions,
       result,
       approved,
       context: reviewedContext,
@@ -940,6 +962,22 @@ async function showHistory(){
   finally{historyLoading=false}
 }
 $('btn-history').onclick=()=>{if(!busy)void showHistory();else historyNotice('A brief is being processed. Try again when it finishes.')}
+async function restoreSavedVersion(snapshot: Snapshot) {
+  if (busy || !activeBriefId || !snapshot.result || !await flushBeforeSwitch()) return
+  if (!confirm('Restore this version as a new revision? Your current saved brief will remain in version history.')) return
+  cancelAutoSave();rememberUndo()
+  result=snapshot.result;approved={...snapshot.approved};context=reviewedContext=snapshot.context
+  request.value=snapshot.originalRequest;answers={};popup=false;version++;edited=true;autoSaveSuppressed=false
+  $('attachment-pill').hidden=true;renderResult();showBrief(editor,snapshot.text);words();renderPopup()
+  dirty=true;await saveBrief()
+  if(!dirty)toolNotice('Version restored as a new revision.')
+}
+$('btn-versions').onclick=async()=>{
+  if(busy||!result||!await flushBeforeSwitch())return
+  const row=historyRows.find(r=>r.id===activeBriefId)
+  if(!row){toolNotice('Save this brief before opening version history.');return}
+  showVersions(row,v=>void restoreSavedVersion(v))
+}
 $('btn-save').onclick=async()=>{if(!busy&&result&&briefText(editor).trim()){cancelAutoSave();autoSaveSuppressed=false;dirty=true;await saveBrief()}}
 document.body.style.visibility='visible'
 void refreshSidebar()

@@ -37,9 +37,10 @@ def collect(data):
         unit=UNITS.get(m[2].lower(),m[2].lower())
         if len(m[1])<=24:add("quantity ("+unit+")",number(m[1]),m[0])
     for a in data.answers:
-        if re.search(r"\bbudget\b",a.question,re.I):budgets(a.answer,True)
+        if a.question.startswith('Resolve competing values for '): continue
+        if re.search(r"\bbudget\b",a.question,re.I) and not BUDGET.search(a.answer):budgets(a.answer,True)
         else:budgets(a.answer)
-        if re.search(r"\b(deadline|due date|completion date|delivery date|launch date)\b",a.question,re.I):dates(a.answer,True)
+        if re.search(r"\b(deadline|due date|completion date|delivery date|launch date)\b",a.question,re.I) and not DATE_LABEL.search(a.answer):dates(a.answer,True)
         else:dates(a.answer)
         for m in QUANTITY.finditer(a.answer):
             unit=UNITS.get(m[2].lower(),m[2].lower())
@@ -48,16 +49,35 @@ def collect(data):
             units=[u for u in UNITS.values() if re.search(r"\b"+u+r"\b",a.question,re.I)]
             if len(units)==1:add("quantity ("+units[0]+")",number(a.answer),a.answer)
     return groups
-def detect_issues(data):
+def display_value(field,value):
+    if field.startswith("budget"):
+        return field[8:-1]+" "+format(value,"f")
+    if field=="deadline":return value.isoformat()
+    return format(value,"f")+" "+field[10:-1]
+
+def all_issues(data):
     issues=[]
     for field,values in collect(data).items():
         if len(values)<2:continue
         evidence=list(values.values())[:6]
+        choices=["Use "+display_value(field,v) for v in values][:6]
+        # Embed the current competing values in the question so a stale answer
+        # cannot approve a newly introduced conflict.
+        question="Resolve competing values for "+field+": "+" / ".join(choices)+". Which one is agreed?"
+        if len(question)>500:continue
         issues.append(IntegrityIssue(field=field,
             message="Multiple explicit values found for "+field+". They may conflict or refer to different scopes.",
-            evidence=evidence,
-            question="Which value applies to the "+field+", or do these values describe separate requirements?"))
+            evidence=evidence, question=question, choices=choices))
     return issues[:12]
+
+def resolutions(data):
+    approved={a.question:a.answer for a in data.answers}
+    return [(i,approved[i.question]) for i in all_issues(data)
+            if approved.get(i.question) in i.choices]
+
+def detect_issues(data):
+    resolved={i.question for i,_ in resolutions(data)}
+    return [i for i in all_issues(data) if i.question not in resolved]
 
 def affected(item,issue):
     field=issue.field

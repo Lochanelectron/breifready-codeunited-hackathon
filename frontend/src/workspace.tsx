@@ -148,7 +148,7 @@ function renderQuestions() {
       meta.className = 'q-meta'
       const pill = document.createElement('span')
       pill.className = `q-priority-pill ${q.priority}`
-      pill.textContent = `${q.priority} priority`
+      pill.textContent = q.priority==='high'?'Essential decision':q.priority==='low'?'Optional detail':'Additional detail'
       const idx = document.createElement('span')
       idx.className = 'q-index'
       idx.textContent = `Q${i + 1} of ${questions.length}`
@@ -197,6 +197,18 @@ function renderResult() {
   const issues=result?.integrity_issues??[]
   conflicts.hidden=!issues.length
   if(issues.length){const h=document.createElement('h3');h.textContent='Possible conflicts · review required';conflicts.append(h);for(const issue of issues){const p=document.createElement('p');p.textContent=issue.message;const q=document.createElement('small');q.textContent=issue.evidence.map(s=>'“'+s+'”').join(' ↔ ');conflicts.append(p,q)}}
+  const summary=$('readiness-explanation')
+  summary.replaceChildren()
+  const readiness=result?.readiness
+  summary.hidden=!readiness
+  if(readiness){
+    const title=document.createElement('strong')
+    title.textContent={needs_decisions:'Decisions needed before sharing',review_recommended:'Review remaining details',ready_for_review:'Ready for human review'}[readiness.state]
+    const counts=document.createElement('p');counts.textContent=readiness.essential_open+' essential · '+readiness.optional_open+' additional decisions open'
+    const details=document.createElement('ul')
+    for(const reason of readiness.reasons){const li=document.createElement('li');li.textContent=reason;details.append(li)}
+    summary.append(title,counts,details)
+  }
   const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
   const u=result?.requirements.filter(r=>r.status==='unclear').length??0
   const m=result?.requirements.filter(r=>r.status==='missing').length??0

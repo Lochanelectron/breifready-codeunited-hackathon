@@ -8,7 +8,7 @@ export type Question = {
   choices?: string[]
 }
 
-export type IntegrityIssue = { field:string; message:string; evidence:string[]; question:string }
+export type IntegrityIssue = { field:string; message:string; evidence:string[]; question:string; choices?:string[] }
 export type BriefResponse = {
   original_request: string
   brief: string
@@ -18,6 +18,7 @@ export type BriefResponse = {
   word_count: number
   exceeds_word_limit: boolean
   integrity_issues?: IntegrityIssue[]
+  readiness?: {state:'needs_decisions'|'review_recommended'|'ready_for_review';essential_open:number;optional_open:number;reasons:string[]}
   mascot_message?: string | null
 }
 

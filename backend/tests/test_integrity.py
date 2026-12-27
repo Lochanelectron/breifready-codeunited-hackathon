@@ -20,3 +20,21 @@ def test_quantity_and_deadline():
 
 def test_unrelated_numbers_do_not_conflict():
     assert not detect_issues(AnalyzeRequest(request="Build 3 pages and 5 screens. Founded in 1998."))
+
+
+def test_explicit_selection_resolves_conflict():
+    data=AnalyzeRequest(request="Budget INR 15000.",answers=[{"question":"Budget?","answer":"INR 25000"}])
+    issue=detect_issues(data)[0]
+    data=AnalyzeRequest(request=data.request,answers=[*data.answers,{"question":issue.question,"answer":issue.choices[0]}])
+    review=ModelReview(requirements=[Requirement(description="Budget INR 25000",status="confirmed",source="answer",quote="INR 25000")])
+    result=build_response(data,review)
+    assert not result.integrity_issues
+    assert result.requirements[0].status=="confirmed"
+    assert result.requirements[0].quote=="Use INR 15000"
+    assert result.readiness.state=="ready_for_review"
+
+def test_new_competing_value_invalidates_old_selection():
+    data=AnalyzeRequest(request="Budget INR 15000.",answers=[{"question":"Budget?","answer":"INR 25000"}])
+    issue=detect_issues(data)[0]
+    revised=AnalyzeRequest(request=data.request,answers=[*data.answers,{"question":issue.question,"answer":issue.choices[0]},{"question":"Updated budget?","answer":"INR 30000"}])
+    assert detect_issues(revised)

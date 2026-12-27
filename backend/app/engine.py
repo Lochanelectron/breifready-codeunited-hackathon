@@ -1,7 +1,8 @@
-from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question
+from .schemas import AnalyzeRequest, BriefResponse, ModelReview, Question, Requirement
 from .model import analyze_model
 from .deadlines import today, past_deadline
-from .integrity import detect_issues, affected
+from .integrity import detect_issues, affected, resolutions
+from .readiness import question_priority, summarize
 
 # Fixed, context-only lines: never feed personal input into mascot copy.
 MASCOT = {
@@ -14,6 +15,7 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
     reference = today()
     requirements = []
     issues = detect_issues(data)
+    resolved = resolutions(data)
     for item in review.requirements:
         # Exact quote checking is necessary, not sufficient for semantic correctness.
         sources = ([data.request] if item.source == "request" else
@@ -33,17 +35,30 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
                 "choices": [], "description": "The supplied project deadline is in the past: " + past.isoformat(),
                 "question": "The supplied deadline (" + past.isoformat() + ") is before today (" + reference.isoformat() + "). What is the intended deadline?"
             })
+        # A selected conflict value is represented once, from its exact approved answer.
+        if any(affected(item,issue) for issue,_ in resolved):
+            continue
         if item.status != 'missing' and not past:
             issue=next((i for i in issues if affected(item,i)),None)
             if issue:
                 item=item.model_copy(update={'status':'unclear','priority':'high','question':issue.question,'field_type':'text','choices':[]})
+        if item.status != "confirmed":
+            item=item.model_copy(update={"priority":question_priority(item)})
+        requirements.append(item)
+    for issue,answer in resolved:
+        item=Requirement(description=issue.field.capitalize()+": "+answer.removeprefix("Use "),
+            status="confirmed", source="answer", quote=answer, kind="constraint")
+        past=past_deadline(item,data,reference)
+        if past:
+            item=item.model_copy(update={"status":"unclear","priority":"high","field_type":"date",
+                "question":"The selected deadline ("+past.isoformat()+") is in the past. What is the intended deadline?"})
         requirements.append(item)
     confirmed = [r for r in requirements if r.status == "confirmed"]
     unresolved = [r for r in requirements if r.status != "confirmed"]
     questions = []
     seen = set()
     for issue in issues:
-        questions.append(Question(question=issue.question, priority='high'))
+        questions.append(Question(question=issue.question, priority='high',field_type='choice',choices=issue.choices))
         seen.add(issue.question.casefold())
     for r in sorted(unresolved, key=lambda r: ["high", "medium", "low"].index(r.priority)):
         key = r.question.strip().casefold()
@@ -68,7 +83,8 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
                          checklist=[r.description for r in confirmed if r.kind == "deliverable"],
                          questions=questions, word_count=count,
                          exceeds_word_limit=count > data.preferences.word_limit,
-                         mascot_message=message, integrity_issues=issues)
+                         mascot_message=message, integrity_issues=issues,
+                         readiness=summarize(requirements,questions,issues))
 
 async def generate(data: AnalyzeRequest) -> BriefResponse:
     review = await analyze_model({

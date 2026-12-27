@@ -58,7 +58,7 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
     questions = []
     seen = set()
     for issue in issues:
-        questions.append(Question(question=issue.question, priority='high',field_type='choice',choices=issue.choices))
+        questions.append(Question(question=issue.question, priority='high',field_type='choice' if issue.choices else 'text',choices=issue.choices))
         seen.add(issue.question.casefold())
     for r in sorted(unresolved, key=lambda r: ["high", "medium", "low"].index(r.priority)):
         key = r.question.strip().casefold()

@@ -38,3 +38,28 @@ def test_new_competing_value_invalidates_old_selection():
     issue=detect_issues(data)[0]
     revised=AnalyzeRequest(request=data.request,answers=[*data.answers,{"question":issue.question,"answer":issue.choices[0]},{"question":"Updated budget?","answer":"INR 30000"}])
     assert detect_issues(revised)
+
+
+def test_truncated_conflict_cannot_be_approved():
+    source="; ".join("Budget INR "+str(i*1000) for i in range(1,8))
+    issue=detect_issues(AnalyzeRequest(request=source))[0]
+    assert not issue.choices
+    data=AnalyzeRequest(request=source,answers=[{"question":issue.question,"answer":"Use INR 1000"}])
+    result=build_response(data,ModelReview(requirements=[Requirement(description="Budget INR 1000",status="confirmed",source="request",quote="Budget INR 1000")]))
+    assert result.integrity_issues and result.readiness.state=="needs_decisions"
+    assert result.questions[0].field_type=="text"
+
+def test_currency_conflict_does_not_replace_other_budget():
+    source="Budget INR 15000. Separate marketing budget USD 500."
+    data=AnalyzeRequest(request=source,answers=[{"question":"Budget?","answer":"INR 25000"}])
+    issue=detect_issues(data)[0]
+    review=ModelReview(requirements=[
+        Requirement(description="Budget INR 25000",status="confirmed",source="answer",quote="INR 25000"),
+        Requirement(description="Separate marketing budget USD 500",status="confirmed",source="request",quote="budget USD 500"),
+    ])
+    unresolved=build_response(data,review)
+    assert unresolved.requirements[1].status=="confirmed"
+    resolved=build_response(AnalyzeRequest(request=source,answers=[*data.answers,{"question":issue.question,"answer":issue.choices[0]}]),review)
+    assert not resolved.integrity_issues
+    assert any(r.status=="confirmed" and r.quote=="budget USD 500" for r in resolved.requirements)
+    assert any(r.status=="confirmed" and r.quote=="Use INR 15000" for r in resolved.requirements)

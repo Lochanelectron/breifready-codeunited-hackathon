@@ -112,6 +112,35 @@ def extended_suite(suite, auth, text):
         if not result.get("mascot_message"):
             raise SystemExit("Friendly-mode response missing")
         print("Consent gate, approved-answer evidence and mascot response verified.")
+    elif suite=="round3_integrity":
+        source="Build a mobile-friendly bakery website. Budget INR 15000. Budget INR 25000. Do not include online payments."
+        first=json_post(API+"/api/v1/briefs/analyze","Round 3 conflicting budget",
+                        {"request":source},auth)
+        check_sources(first,source)
+        issue=next((i for i in first.get("integrity_issues",[]) if i["field"]=="budget (INR)"),None)
+        if not issue or "Use INR 15000" not in issue["choices"] or first.get("readiness",{}).get("state")!="needs_decisions":
+            raise SystemExit("Expected explicit competing budgets and essential readiness")
+        if not any(q["question"]==issue["question"] and q["priority"]=="high" and q["field_type"]=="choice" for q in first["questions"]):
+            raise SystemExit("Expected essential conflict selection")
+        print("Synthetic conflicting brief:",json.dumps(first,ensure_ascii=True),flush=True)
+        time.sleep(61)
+        selection="Use INR 15000"
+        second=json_post(API+"/api/v1/briefs/refine","Round 3 approved selection",
+            {"request":source,"answers":[{"question":issue["question"],"answer":selection}],"consent_to_update":True},auth)
+        check_sources(second,source,[selection])
+        if any(i["field"]=="budget (INR)" for i in second.get("integrity_issues",[])) or not any(r["status"]=="confirmed" and r["source"]=="answer" and r["quote"]==selection for r in second["requirements"]):
+            raise SystemExit("Expected resolved budget with approved answer evidence")
+        print("Synthetic resolved brief:",json.dumps(second,ensure_ascii=True),flush=True)
+        print("Conflict detection and approved resolution checks passed. Review scope, exclusions and wording manually.")
+    elif suite=="round3_context":
+        source="Design a portable water-filter prototype that lasts 100 years. Deliver a working prototype, not a slide deck."
+        result=json_post(API+"/api/v1/briefs/analyze","Round 3 domain-aware clarification",{"request":source},auth)
+        check_sources(result,source)
+        readiness=result.get("readiness") or {}
+        if readiness.get("state")!="needs_decisions" or not readiness.get("essential_open"):
+            raise SystemExit("Expected essential decisions before sharing an ambitious prototype")
+        print("Synthetic prototype brief:",json.dumps(result,ensure_ascii=True),flush=True)
+        print("Readiness shape passed. Human reviewer must assess feasibility, validation questions and preservation of the exclusion.")
     elif suite=="humanize":
         result=json_post(API+"/api/v1/rewrite","Humanization",
             {"text":"The implementation shall deliver 3 pages. Do not include payment processing.",

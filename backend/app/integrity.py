@@ -61,10 +61,12 @@ def all_issues(data):
         if len(values)<2:continue
         evidence=list(values.values())[:6]
         choices=["Use "+display_value(field,v) for v in values][:6]
-        # Embed the current competing values in the question so a stale answer
-        # cannot approve a newly introduced conflict.
+        # An incomplete choice list must never authorize a resolution. Keep the
+        # conflict visible and ask the user to edit or separate the source scopes.
         question="Resolve competing values for "+field+": "+" / ".join(choices)+". Which one is agreed?"
-        if len(question)>500:continue
+        if len(values)>len(choices) or len(question)>500:
+            choices=[]
+            question="More competing values exist for "+field+" than can safely be displayed as choices. Edit the original request to clarify the agreed value or separate scopes."
         issues.append(IntegrityIssue(field=field,
             message="Multiple explicit values found for "+field+". They may conflict or refer to different scopes.",
             evidence=evidence, question=question, choices=choices))
@@ -82,7 +84,17 @@ def detect_issues(data):
 def affected(item,issue):
     field=issue.field
     text=(item.description+" "+item.question+" "+item.quote).lower()
-    if field.startswith("budget"): return bool(re.search(r"\bbudget\b",text)) or any(q and q in item.quote for q in issue.evidence)
+    if field.startswith("budget"):
+        # A conflict in INR must not consume an unrelated USD budget.
+        currencies={currency(m.group()) for m in re.finditer(MONEY, item.quote or item.description,re.I)}
+        expected=field[8:-1]
+        if currencies and expected not in currencies:
+            return False
+        if any(q and q in item.quote for q in issue.evidence):
+            return True
+        # Unlabelled or partial evidence may need review, but is not enough
+        # to replace a confirmed value in a different budget group.
+        return bool(re.search(r"\bbudget\b",text)) and (expected in currencies or (not currencies and expected=="unspecified currency"))
     if field=="deadline":return bool(re.search(r"\b(deadline|due|completion date|delivery date|launch date)\b",text))
     unit=field.removeprefix("quantity (").removesuffix(")")
     return bool(re.search(r"\b"+unit+r"\b",text)) and any(q and q in item.quote for q in issue.evidence)

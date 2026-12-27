@@ -1,7 +1,7 @@
 name: Backend tests
 on:
   push:
-    branches: [main, 'backend/**', 'integration/**']
+    branches: [main, 'backend/**', 'integration/**', 'round3/**']
     paths: ['backend/**', '.github/workflows/backend-ci.yml']
   pull_request:
     paths: ['backend/**', '.github/workflows/backend-ci.yml']

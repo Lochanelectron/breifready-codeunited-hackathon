@@ -171,6 +171,7 @@ function renderQuestions() {
 }
 
 function renderResult() {
+  lastEditAt=0
   showBrief(editor,result?.brief??'')
   const styles = {
     confirmed: ['bg-success-container text-on-success-container', 'check_circle'],
@@ -185,8 +186,9 @@ function renderResult() {
     text.textContent = r.description
     if (r.quote) { const quote=document.createElement('small'); quote.className='block text-xs opacity-80'; quote.textContent='“'+r.quote+'”'+(r.source?' ('+r.source+')':''); text.append(quote) }
     badge.className = `shrink-0 inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-sm ${color}`
-    badge.children[0].textContent = icon
-    badge.children[1].textContent = r.status[0].toUpperCase() + r.status.slice(1)
+    const glyph=document.createElement('span');glyph.className='material-symbols-outlined';glyph.setAttribute('aria-hidden','true');glyph.textContent=icon
+    const label=document.createElement('span');label.textContent=r.status[0].toUpperCase()+r.status.slice(1)
+    badge.replaceChildren(glyph,label)
     return li
   }))
   const c=result?.requirements.filter(r=>r.status==='confirmed').length??0
@@ -284,7 +286,8 @@ $('btn-answer-questions').onclick = () => {
   popup = true
   renderPopup()
 }
-editor.addEventListener('beforeinput',()=>{if(!edited)rememberUndo()})
+let lastEditAt=0
+editor.addEventListener('beforeinput',()=>{const now=Date.now();if(!lastEditAt||now-lastEditAt>1000)rememberUndo();lastEditAt=now})
 editor.oninput = () => { edited = true; words(); scheduleAutoSave() }
 editor.addEventListener('paste',event=>{
   event.preventDefault()

@@ -3,6 +3,7 @@ import './walkthrough.css'
 type Page = 'landing' | 'workspace'
 type Step = {target:string; title:string; body:string}
 const key='briefready.walkthrough.v1'
+const welcomeKey='briefready.welcome.v1'
 const landing:Step[]=[
  {target:'.intro',title:'From request to clear brief',body:'BriefReady turns rough instructions into a structured brief with evidence, open questions and a deliverables checklist. Try the sample on the right without using AI.'},
  {target:'.intro .actions',title:'Choose how to start',body:'Open the workspace without an account. Optional sign-in enables private cloud history.'}
@@ -17,6 +18,8 @@ const workspace:Step[]=[
 ]
 function readSeen(){try{return localStorage.getItem(key)==='seen'}catch{return false}}
 function markSeen(){try{localStorage.setItem(key,'seen')}catch{/* Storage can be unavailable in private browsing. */}}
+function readWelcome(){try{return localStorage.getItem(welcomeKey)==='seen'}catch{return false}}
+function markWelcome(){try{localStorage.setItem(welcomeKey,'seen')}catch{/* Storage can be unavailable in private browsing. */}}
 export function initWalkthrough(page:Page){
  const help=document.querySelector<HTMLButtonElement>('#btn-help')
  if(!help||document.getElementById('walkthrough-dialog'))return
@@ -42,8 +45,11 @@ export function initWalkthrough(page:Page){
  const visible=()=>dialog.open
  const total=()=>page==='landing'||fromLanding?8:6
  const number=()=>page==='workspace'&&fromLanding?step+3:step+1
+ function acknowledgeTour(){
+  markSeen();markWelcome();help?.classList.remove('help-first-visit')
+ }
  function finish(){
-  markSeen()
+  if(step<0)markWelcome();else acknowledgeTour()
   cancelAnimationFrame(frame);queued=false
   if(dialog.open)dialog.close()
  }
@@ -105,10 +111,10 @@ export function initWalkthrough(page:Page){
   if(visible()||document.querySelector('dialog[open]'))return
   previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:null
   fromLanding=continuation;step=start?0:-1
-  dialog.showModal();markSeen();help?.classList.remove('help-first-visit');render()
+  dialog.showModal();if(start)acknowledgeTour();else markWelcome();render()
  }
  next.addEventListener('click',()=>{
-  if(step<0){markSeen();step=0;render();return}
+  if(step<0){acknowledgeTour();step=0;render();return}
   if(step<steps.length-1){step++;render();return}
   if(page==='landing'){markSeen();location.assign('/workspace.html?guest=1&tour=continue');return}
   finish()
@@ -120,6 +126,9 @@ export function initWalkthrough(page:Page){
  help.addEventListener('click',()=>open(true))
  window.addEventListener('resize',schedule,{passive:true})
  window.addEventListener('scroll',schedule,{passive:true})
- if(incoming){markSeen();open(true,true)}
- else if(!readSeen())help.classList.add('help-first-visit')
+ if(incoming){open(true,true)}
+ else if(!readSeen()){
+  help.classList.add('help-first-visit')
+  if(!readWelcome())open(false)
+ }
 }

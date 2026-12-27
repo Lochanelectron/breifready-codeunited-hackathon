@@ -36,8 +36,11 @@ await page.route('**/*',async route=>{
 try{
  await page.goto(origin+'/workspace.html')
  await page.waitForURL('**/workspace.html?guest=1')
- await page.locator('#btn-help.help-first-visit').waitFor()
+ await page.getByRole('dialog',{name:'Welcome to BriefReady'}).waitFor()
+ assert.equal(await page.locator('#btn-help.help-first-visit').count(),1)
+ await page.locator('#tour-skip').click()
  assert.equal(await page.locator('#walkthrough-dialog').isVisible(),false)
+ assert.equal(await page.locator('#btn-help.help-first-visit').count(),1)
  await page.locator('#btn-help').click()
  await page.getByRole('heading',{name:'Start with your own words'}).waitFor()
  assert.equal(await page.locator('#btn-help.help-first-visit').count(),0)

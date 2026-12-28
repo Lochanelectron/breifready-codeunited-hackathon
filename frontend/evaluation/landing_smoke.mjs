@@ -44,11 +44,26 @@ try{
  assert.equal(await page.locator('.story-dock').evaluate(el=>getComputedStyle(el).position),'sticky')
  await page.evaluate(()=>document.querySelector('.story-footer').scrollIntoView({block:'center',behavior:'instant'}))
  await page.waitForFunction(()=>document.querySelector('.story-dock')?.dataset.dock==='released')
+ for(const viewport of [{width:1366,height:650},{width:1024,height:600},{width:800,height:600}]){
+  await page.setViewportSize(viewport)
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.story-dock')).position==='sticky')
+  assert.equal(await page.locator('.dock-rail').isVisible(),true)
+  await page.evaluate(()=>{const el=document.querySelector('.story-layout');window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+70,behavior:'instant'})})
+  await page.waitForFunction(()=>document.querySelector('.story-dock')?.dataset.dock==='locked')
+  await page.evaluate(()=>document.querySelector('.story-footer').scrollIntoView({block:'end',behavior:'instant'}))
+  await page.waitForFunction(()=>document.querySelector('.story-dock')?.dataset.dock==='released')
+ }
+ console.log('Magnetic docking on compact laptop viewports passed')
  await page.locator('.story-chapter').last().scrollIntoViewIfNeeded()
  await page.waitForFunction(()=>document.querySelector('.story-layer.is-active')!==null)
  await page.setViewportSize({width:390,height:844})
  await page.emulateMedia({reducedMotion:'reduce'})
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ for(const width of [320,360,390]){
+  await page.setViewportSize({width,height:844})
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  assert.ok(await page.locator('.nav .brand').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1}))
+ }
+ await page.setViewportSize({width:390,height:844})
  await page.reload()
  await page.locator('#walkthrough-dialog').waitFor({state:'attached'})
  assert.equal(await page.locator('#walkthrough-dialog').isVisible(),false)

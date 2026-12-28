@@ -13,7 +13,7 @@ function setDock(state){if(dock.dataset.dock===state)return;dock.dataset.dock=st
 function dockMotion(){
  const layout=story.querySelector('.story-layout');
  const update=self=>setDock(self.isActive?'locked':self.progress>=1?'released':'approach');
- dockTrigger=ScrollTrigger.create({trigger:layout,start:'top 32px',end:()=>'+='+Math.max(1,layout.offsetHeight-dock.offsetHeight),invalidateOnRefresh:true,onUpdate:update,onToggle:update,onRefresh:update});
+ dockTrigger=ScrollTrigger.create({trigger:layout,start:()=> 'top '+(parseFloat(getComputedStyle(dock).top)||32)+'px',end:()=>'+='+Math.max(1,layout.offsetHeight-dock.offsetHeight),invalidateOnRefresh:true,onUpdate:update,onToggle:update,onRefresh:update});
  update(dockTrigger);
 }
 function storyMotion(){story.classList.add('enhanced');storyActive(0);const bar=story.querySelector('.story-meter i');const progress={value:0};const tween=gsap.fromTo(progress,{value:0},{value:1,ease:'none',onUpdate:()=>{bar.style.transform='scaleX('+progress.value+')';storyActive(Math.min(2,Math.floor(progress.value*3)))},scrollTrigger:{trigger:'.story-layout',start:'top 58%',end:'bottom 68%',scrub:.85,invalidateOnRefresh:true}});scrollTweens.push(tween);dockMotion();}

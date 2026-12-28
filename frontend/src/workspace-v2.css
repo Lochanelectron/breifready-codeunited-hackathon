@@ -561,3 +561,22 @@ html.dark #dark-mode-thumb { transform: translateX(16px) !important; background:
 #brief-panel[data-output-kind="message"] > footer,
 #brief-panel[data-output-kind="message"] #deliverables-wrap > h3,
 #brief-panel[data-output-kind="message"] #deliverables {display:none!important}
+
+/* Preserve the complete mark and wordmark on compact screens. Controls wrap
+   to a second row rather than competing for the brand's width. */
+#brand-home{flex-shrink:0;white-space:nowrap}
+#brand-home .brand-word{flex-shrink:0;white-space:nowrap}
+.topbar-inner-v2 > :first-child{flex-shrink:0}
+@media(max-width:850px){
+ #brand-home .brand-sub{display:none}
+ .topbar-inner-v2{flex-wrap:wrap;column-gap:12px;row-gap:6px}
+ .topbar-actions-v2{min-width:0;flex-wrap:wrap;justify-content:flex-end}
+}
+@media(max-width:639px){
+ .topbar-inner-v2{padding:8px 12px;align-items:center}
+ .topbar-actions-v2{flex:1 0 100%;justify-content:space-between;gap:6px}
+ .topbar-actions-v2 .v2-pill-btn{min-height:32px}
+}
+@media(max-width:359px){
+ .topbar-actions-v2{justify-content:flex-start}
+}

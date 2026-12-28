@@ -241,4 +241,15 @@ try{
  assert.equal(await page.locator('.readiness-bar-v2').isVisible(),false)
  await page.locator('#readiness-explanation').getByText('Original wording retained; edit it before sharing.',{exact:true}).waitFor()
  console.log('Legacy message UI and fidelity warning passed')
+ for(const width of [320,360,390,640,768]){
+  await page.setViewportSize({width,height:844})
+  assert.ok(await page.locator('#brand-home').evaluate(el=>{
+   const r=el.getBoundingClientRect(),name=el.querySelector('.brand-word'),mark=el.querySelector('img')
+   const text=document.createRange();text.selectNodeContents(name)
+   const t=text.getBoundingClientRect(),m=mark.getBoundingClientRect()
+   const actions=document.querySelector('.topbar-actions-v2').getBoundingClientRect()
+   return r.left>=0&&r.right<=innerWidth+1&&t.right<=r.right+1&&m.left>=r.left&&m.width>=29&&actions.right<=innerWidth+1&&(r.bottom<=actions.top+1||r.right<=actions.left+1)
+  }))
+ }
+ console.log('Complete mobile workspace wordmark and wrapped header controls passed')
 }finally{await browser.close()}

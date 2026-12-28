@@ -50,8 +50,10 @@ try{
   assert.equal(await page.locator('.dock-rail').isVisible(),true)
   await page.evaluate(()=>{const el=document.querySelector('.story-layout');window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+70,behavior:'instant'})})
   await page.waitForFunction(()=>document.querySelector('.story-dock')?.dataset.dock==='locked')
-  await page.evaluate(()=>document.querySelector('.story-footer').scrollIntoView({block:'end',behavior:'instant'}))
+  // Scroll past the entire sticky container, not merely to the visible footer.
+  await page.evaluate(()=>{const layout=document.querySelector('.story-layout');window.scrollTo({top:window.scrollY+layout.getBoundingClientRect().bottom+32,behavior:'instant'})})
   await page.waitForFunction(()=>document.querySelector('.story-dock')?.dataset.dock==='released')
+  console.log('Compact docking locked and released:',viewport.width,viewport.height)
  }
  console.log('Magnetic docking on compact laptop viewports passed')
  await page.locator('.story-chapter').last().scrollIntoViewIfNeeded()

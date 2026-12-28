@@ -51,7 +51,7 @@
 @media(max-width:850px){.cover[data-mode=c] .board,.cover[data-mode=d] .board{box-shadow:4px 4px 0 #d5e0d3,7px 7px 0 #a6bcaa,0 15px 25px #294a341a}.cover[data-mode=d] .visual{padding:0}.hero{padding-right:24px;padding-left:20px}}
 @media(prefers-reduced-motion:reduce){.button,.demo-action,.tabs button,.replay{translate:none!important;scale:none!important}}
 /* Scroll story: native scroll, sticky companion only where room permits. */
-.cover{overflow:clip}
+.cover{overflow:visible;overflow:clip}
 .story{padding:clamp(32px,5vw,76px) clamp(20px,5vw,80px);max-width:1600px;margin:auto;border-top:1px solid var(--border)}
 .story-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:36px}
 .story-heading h2{font-size:clamp(32px,4.5vw,65px);line-height:1.08;letter-spacing:-.055em;margin:10px 0 0}
@@ -73,14 +73,14 @@
 .story-caption{color:var(--muted);font-size:12px;margin-top:18px}
 .story-footer{margin-top:30px;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
 .story-footer p{color:var(--muted);max-width:500px}
-@media(min-width:900px) and (min-height:740px) and (prefers-reduced-motion:no-preference){.story.enhanced .story-dock{position:sticky;top:32px}.story.enhanced .story-chapter{min-height:clamp(280px,47vh,460px);display:flex;flex-direction:column;justify-content:center}.story.enhanced .story-chapter:last-child{min-height:clamp(320px,53vh,500px)}}
-@media(max-width:899px){.story-layout{grid-template-columns:1fr}.story-visual{margin-right:10px}.story-chapter{padding:22px 0}}
+@media(min-width:768px) and (prefers-reduced-motion:no-preference){.story.enhanced .story-dock{position:sticky;top:32px}.story.enhanced .story-chapter{min-height:clamp(280px,47vh,460px);display:flex;flex-direction:column;justify-content:center}.story.enhanced .story-chapter:last-child{min-height:clamp(320px,53vh,500px)}}
+@media(max-width:767px){.story-layout{grid-template-columns:1fr}.story-visual{margin-right:10px}.story-chapter{padding:22px 0}}
 @media(prefers-reduced-motion:reduce){.story-layer{transition:none}.story-meter i{transform:none!important}}
 .access{max-width:1700px;margin:auto;padding:clamp(30px,5vw,70px) clamp(20px,5vw,80px);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}.access h2{font-family:Georgia,serif;font-size:clamp(30px,4vw,52px);font-weight:400;line-height:1.1;letter-spacing:-.04em;margin:12px 0}.access p{max-width:580px;color:var(--muted)}.footer .lab-controls{align-items:center}.nav-links a[href="/auth.html"]{display:inline-block}@media(max-width:480px){.brand{font-size:18px}.nav-links{gap:8px}.nav-links .button{font-size:12px;padding:8px}.nav-links a[href="/auth.html"]{font-size:12px}.nav{gap:8px;flex-wrap:wrap}.hero h1{overflow-wrap:normal}}
 .brand-mark{object-fit:contain;flex-shrink:0}.nav-links #btn-help{padding:9px 13px}@media(max-width:480px){.nav-links{flex-wrap:wrap}.nav-links #btn-help{font-size:12px;padding:8px}}/* Magnetic docking explains the native sticky panel without hijacking scrolling. */
 .story-dock{min-width:0;align-self:start}
 .dock-rail,.dock-tether{display:none}
-@media(min-width:900px) and (min-height:740px) and (prefers-reduced-motion:no-preference){
+@media(min-width:768px) and (prefers-reduced-motion:no-preference){
  .story.enhanced .dock-rail{height:38px;display:flex;align-items:center;gap:12px;position:relative;padding:0 12px;color:#3c674c;font-size:11px;letter-spacing:.06em}
  .dock-track{position:absolute;height:1px;left:0;right:0;top:19px;background:linear-gradient(90deg,transparent,#a3b7a4 15%,#a3b7a4 85%,transparent)}
  .dock-magnet{position:absolute;left:50%;top:1px;display:grid;place-items:center;width:36px;height:36px;background:#f6f7ef;border:1px solid #9bb29e;border-radius:7px;transform:translate(-50%,-4px);box-shadow:0 3px 0 #bdccb9;transition:transform .42s cubic-bezier(.2,.85,.25,1),background .35s,color .35s,box-shadow .35s}
@@ -94,6 +94,21 @@
  .story-dock[data-dock="locked"] .dock-dot{background:#477c56;box-shadow:0 0 0 3px #477c5622}
  .story-dock[data-dock="locked"] .story-visual{translate:0 -3px;box-shadow:6px 6px 0 #d4dfd0,12px 12px 0 #a6bcaa,0 16px 30px #294a3428}
  .story-dock[data-dock="released"] .dock-magnet{transform:translate(-50%,-4px)}
+}
+/* Responsive navigation: do not shrink or clip the brand. */
+.nav .brand{flex:0 0 auto;white-space:nowrap}
+.nav-links{min-width:0;flex-wrap:wrap}
+@media(max-width:850px){.nav{flex-wrap:wrap}.nav-links{justify-content:flex-end}}
+@media(max-width:480px){.nav{align-items:flex-start;row-gap:12px}.nav-links{flex:1 0 100%;justify-content:flex-start}}
+/* Compact the dock for common 1366×768 laptop browser viewports. */
+@media(min-width:768px) and (max-height:739px) and (prefers-reduced-motion:no-preference){
+ .story.enhanced .story-dock{top:16px}
+ .story.enhanced .story-visual{padding:14px}
+ .story.enhanced .story-layer{padding:10px;margin:7px 0}
+ .story.enhanced .story-layer p{font-size:13px;margin:4px 0 0}
+ .story.enhanced .story-meter{margin:9px 0 12px}
+ .story.enhanced .story-caption{margin-top:10px}
+ .story.enhanced .story-chapter{min-height:clamp(280px,52vh,400px)}
 }
 </style></head><body>
 <main class="cover" id="cover" data-mode="d">

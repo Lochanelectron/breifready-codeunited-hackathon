@@ -124,3 +124,48 @@ def test_explicit_composition_request_is_not_treated_as_verbatim_message():
     result = build_response(data, ModelReview(output_kind="message", message_text=draft, requirements=[]))
     assert result.brief == draft
     assert result.message_notice is None
+
+
+def test_delegated_meeting_email_cannot_be_downgraded_to_message():
+    source = "hello henkel\ncan you setup my meeting with laura asap\nregards\ngerald"
+    data = AnalyzeRequest(request=source)
+    review = ModelReview(output_kind="message", message_text="Hello Henkel, please set up my meeting with Laura ASAP. Regards, Gerald", requirements=[])
+    result = build_response(data, review)
+    assert result.output_kind == "project"
+    assert result.requirements[0].quote == "can you setup my meeting with laura asap"
+    assert result.readiness.state == "needs_decisions"
+    assert any("ASAP" in q.question and q.priority=="high" for q in result.questions)
+    assert any("meeting about" in q.question for q in result.questions)
+    assert any("how long" in q.question.lower() for q in result.questions)
+
+def test_bare_meeting_missing_details_even_when_model_marks_task_confirmed():
+    data = AnalyzeRequest(request="Could you arrange a meeting with Priya?")
+    review = ModelReview(requirements=[item(description="Arrange meeting with Priya",status="confirmed",source="request",quote="arrange a meeting with Priya")])
+    result = build_response(data, review)
+    assert result.output_kind == "project"
+    assert result.questions
+    assert result.readiness.state == "needs_decisions"
+
+def test_meeting_fallback_preserves_approved_answer_without_reasking():
+    data = AnalyzeRequest(request="Please schedule a meeting with Priya.",answers=[{"question":"When should the meeting take place (date and time)?","answer":"January 5, 2027 at 2 PM"}])
+    result = build_response(data, ModelReview(output_kind="message",message_text="Please schedule a meeting with Priya.",requirements=[]))
+    assert result.output_kind == "project"
+    assert any(r.source=="answer" and r.quote=="January 5, 2027 at 2 PM" for r in result.requirements)
+    assert not any(q.question=="When should the meeting take place (date and time)?" for q in result.questions)
+
+def test_explicit_email_polishing_does_not_force_scheduling_review():
+    from app.task_intent import bare_meeting
+    assert bare_meeting(AnalyzeRequest(request="Polish this email: please schedule a meeting with Laura.")) is None
+    assert bare_meeting(AnalyzeRequest(request="Please schedule a meeting with Laura tomorrow at 3 pm.")) is None
+    assert bare_meeting(AnalyzeRequest(request="Hello Niyomi, I'm Sakura, your best friend. Bye!")) is None
+
+def test_model_receives_scheduling_hint(monkeypatch):
+    import asyncio
+    from app import engine
+    async def review(data):
+        assert data["scheduling_intent"] is True
+        return ModelReview(output_kind="message",message_text="Please arrange a meeting.",requirements=[])
+    monkeypatch.setattr(engine,"analyze_model",review)
+    result=asyncio.run(engine.generate(AnalyzeRequest(request="Please arrange a meeting.")))
+    assert result.output_kind=="project"
+    assert result.questions

@@ -5,6 +5,7 @@ from .deadlines import today, past_deadline
 from .integrity import detect_issues, affected, resolutions
 from .readiness import question_priority, summarize
 from .message_guard import guarded_message, message_ceiling
+from .task_intent import bare_meeting, fallback_review
 
 # Fixed, context-only lines: never feed personal input into mascot copy.
 MASCOT = {
@@ -18,6 +19,13 @@ def build_response(data: AnalyzeRequest, review: ModelReview) -> BriefResponse:
     requirements = []
     issues = detect_issues(data)
     resolved = resolutions(data)
+    meeting = bare_meeting(data)
+    if meeting and (review.output_kind == "message" or
+                    (not data.answers and all(r.status == "confirmed" for r in review.requirements))):
+        fallback = fallback_review(data, meeting)
+        if fallback is None:
+            raise HTTPException(502, {"code": "review_required", "message": "This scheduling task needs a structured review of your approved answers. Please try again."})
+        review = fallback
     if review.output_kind == "message":
         # Never allow a classification change to silently bypass explicit conflicts.
         if issues or resolved:
@@ -103,5 +111,6 @@ async def generate(data: AnalyzeRequest) -> BriefResponse:
         "approved_answers": [a.model_dump() for a in data.answers],
         "context": data.preferences.context, "tone": data.preferences.tone,
         "word_target": data.preferences.word_limit, "message_word_ceiling": message_ceiling(data),
+        "scheduling_intent": bare_meeting(data) is not None,
     })
     return build_response(data, review)
